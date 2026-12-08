@@ -18,6 +18,20 @@ Serve the repository over localhost (do not open the ES-module app directly as a
 12. **Open** can reopen that ZIP package or a project JSON. JSON files without bundled media may require the original files to be re-imported.
 13. **Render WebM master** records the canvas composite in real time via `canvas.captureStream()` and `MediaRecorder`. Keep the tab open and in the foreground until it finishes.
 
+## Direct 3D scene direction
+
+Open the **3D Scene** workspace. This is an authored scene editor, not text-to-video or generative scene creation.
+
+- Add and manipulate cubes, spheres, cylinders, planes, cameras and lights in a real WebGL 3D world.
+- Use the move/rotate/scale gizmo directly in the viewport. Orbit/pan/dolly the editor camera independently of the shot camera.
+- Edit transforms, material colour/roughness/metalness, light intensity, camera field of view, world background, ground and grid.
+- Create a procedural articulated character with head, arm, forearm and leg joints, and pose those joints.
+- Import and export GLB/GLTF scene assets.
+- Create shot takes, animate object/camera transforms with keyframes, scrub/preview the take, and use **Add to edit timeline** to insert it as an editable clip.
+- The main program preview and WebM render re-evaluate the authored 3D take at the shot clip's local timeline time.
+
+The current character creator is a simple procedural mannequin rig, not a photoreal character-creation system. Imported GLB/GLTF meshes and skeleton hierarchy can be loaded, but full retargeting, IK, motion capture cleanup, animation-clip editing and advanced rig controls are not yet implemented. Model files imported in this session are retained in browser IndexedDB when available.
+
 ## Keyboard shortcuts
 
 - Space: play/pause
