@@ -60,7 +60,7 @@ def main():
             "code_file": "worker.py", "language": "python",
             "kernel_type": "script", "is_private": True,
             "enable_gpu": True, "enable_internet": True,
-            "machine_shape": "", "dataset_sources": [],
+            "machine_shape": "NvidiaTeslaT4", "dataset_sources": [],
             "competition_sources": [], "kernel_sources": [], "model_sources": []}
         (folder / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2))
         run(["kaggle", "kernels", "push", "-p", folder])
