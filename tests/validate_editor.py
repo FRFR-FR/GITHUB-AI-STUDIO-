@@ -31,7 +31,7 @@ def main():
     if parser.script_sources != ["./app.mjs"]:
         raise SystemExit("Expected one module script pointing to ./app.mjs")
     required = ["previewCanvas", "tracks", "ruler", "split", "makeShots", "save2",
-                "renderWebm", "projectFile", "audioFileInput", "effectTypeInspector", "sceneDirector"]
+                "renderWebm", "projectFile", "audioFileInput", "effectTypeInspector", "sceneDirector", "keyframeInterpolation"]
     missing = [item for item in required if item not in parser.ids]
     if missing:
         raise SystemExit("Missing expected editor controls: " + ", ".join(missing))
