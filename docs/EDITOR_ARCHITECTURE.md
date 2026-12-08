@@ -282,7 +282,7 @@ This section supersedes the earlier "initial browser shell only" status notes ab
 | Browser application shell | SHIPPED | Responsive workspace tabs, media pool, program canvas, timeline and Inspector |
 | File ingest | SHIPPED | Local video, image and audio file import; browser metadata loading |
 | Multi-track timeline | SHIPPED | Video/title/audio tracks; add more video/audio tracks |
-| Clip move/trim | SHIPPED | Pointer-based move, left/right trim, compatible cross-track move |
+| Clip move/trim | SHIPPED | Pointer-based move, left/right trim, compatible cross-track move, slip and roll one-frame operations, ripple out-trim |
 | Frame quantization | SHIPPED | Edit positions quantized to the configured sequence fps; not a deterministic render clock |
 | Split/delete | SHIPPED | Split at the playhead, normal delete and same-track ripple delete |
 | Duplicate and snap | SHIPPED | Duplicate at next edit point; snap to clip edges, markers and sequence start |
@@ -333,6 +333,6 @@ This section supersedes the earlier "initial browser shell only" status notes ab
 
 ### Direct scene-direction implementation update (2026-12-08)
 
-A browser WebGL scene-authoring workspace is now included in the development branch. It allows direct manipulation of scene objects through viewport transform gizmos, camera orbit controls, object/material/light/camera properties, basic procedural character articulation, GLB/GLTF import/export, keyframed shot takes and insertion of those takes as clips in the main timeline. The existing Canvas renderer invokes the authored scene take at the active timeline time, so a take can be composited into a browser WebM render without generated video frames.
+A browser WebGL scene-authoring workspace is now included in the development branch. It allows direct manipulation of scene objects through viewport transform gizmos, camera orbit controls, object/material/light/camera properties, basic procedural character articulation, imported GLB animation clip playback, GLB/GLTF import/export, keyframed shot takes and insertion of those takes as clips in the main timeline. The existing Canvas renderer invokes the authored scene take at the active timeline time, so a take can be composited into a browser WebM render without generated video frames.
 
 This remains an experimental browser scene engine. It is not a replacement for a native GPU renderer, full character-rigging suite, inverse kinematics, mocap retargeting/cleanup, volumetric/advanced lighting, physically based camera/lens simulation, deterministic offline frame rendering or a professional interchange pipeline. Imported model persistence depends on browser IndexedDB. The scene engine currently loads Three.js modules from a pinned CDN release and therefore requires network access the first time it is opened.
