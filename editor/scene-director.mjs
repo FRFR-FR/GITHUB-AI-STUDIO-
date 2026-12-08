@@ -61,7 +61,7 @@ export class SceneDirector {
     this.THREE=null;this.scene=null;this.renderer=null;this.canvas=null;this.camera=null;this.editorCamera=null;
     this.orbit=null;this.gizmo=null;this.objects=new Map();this.selectedId=null;this.mode="translate";
     this.takeId=null;this.time=0;this.duration=5;this.fps=24;this.root=null;this.status=null;
-    this.animation=0;this.resizeObserver=null;this.raycaster=null;this.pointer=null;this.grid=null;this.floor=null;
+    this.animation=0;this.resizeObserver=null;this.raycaster=null;this.pointer=null;this.grid=null;this.floor=null;this.assetCache=new Map();this.onAssetImport=null;this.onAssetResolve=null;
     this.keyHandler=e=>this.keyDown(e);
   }
 
@@ -125,11 +125,21 @@ export class SceneDirector {
     this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(this.root);
   }
 
+  async loadProject(project) {
+    this.project=project;
+    this.project.world ||= createWorld();
+    this.project.sceneTakes ||= [];
+    this.selectedId=null;
+    this.takeId=null;
+    if(this.scene) await this.rebuild();
+  }
+
   async rebuild() {
     this.gizmo.detach();
     for(const object of this.objects.values()){this.scene.remove(object);this.disposeTree(object);}
     this.objects.clear();
     for(const data of this.project.world.objects)this.createObject(data);
+    for(const data of this.project.world.objects.filter(o=>o.type==="gltf"&&o.assetId)) await this.restoreImportedModel(data);
     this.scene.background.set(this.project.world.background||"#202936");
     this.floor.visible=this.project.world.ground!==false;this.grid.visible=this.project.world.grid!==false;
     const ambient=this.scene.children.find(o=>o.isHemisphereLight);if(ambient)ambient.intensity=Number(this.project.world.ambientIntensity??.65);
@@ -200,6 +210,22 @@ export class SceneDirector {
   }
 
   makeGltfPlaceholder(data){const group=new this.THREE.Group();group.userData.missingAsset=data.assetName||"Missing GLB asset";group.add(new this.THREE.Mesh(new this.THREE.BoxGeometry(1,1,1),this.material(data)));return group;}
+
+  async restoreImportedModel(data) {
+    try {
+      const file=this.assetCache.get(data.assetId)||(this.onAssetResolve?await this.onAssetResolve(data.assetId):null);
+      if(!file) { this.say("Imported model "+(data.assetName||data.name)+" is offline; relink its GLB file."); return; }
+      const loader=new this.GLTFLoader(),buffer=await file.arrayBuffer();
+      const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,"",resolve,reject));
+      const old=this.objects.get(data.id);if(old){this.scene.remove(old);this.disposeTree(old);}
+      const object=gltf.scene;object.name=data.name;object.userData.editorId=data.id;
+      object.position.set(data.position?.x||0,data.position?.y||0,data.position?.z||0);
+      object.rotation.set(data.rotation?.x||0,data.rotation?.y||0,data.rotation?.z||0);
+      object.scale.set(data.scale?.x??1,data.scale?.y??1,data.scale?.z??1);
+      object.traverse(child=>{child.userData.editorId=data.id;if(child.isMesh){child.castShadow=true;child.receiveShadow=true;}});
+      this.scene.add(object);this.objects.set(data.id,object);
+    } catch(error) { this.say("Could not restore "+data.name+": "+error.message); }
+  }
   disposeTree(object){object.traverse?.(c=>{c.geometry?.dispose?.();if(Array.isArray(c.material))c.material.forEach(m=>m.dispose?.());else c.material?.dispose?.();});}
   data(id=this.selectedId){return this.project.world.objects.find(o=>o.id===id)||null;}
   add(type){
@@ -354,7 +380,7 @@ export class SceneDirector {
     const loader=new this.GLTFLoader(),buffer=await file.arrayBuffer();
     const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,"",resolve,reject));
     const id=uid("gltf"),data={id,name:file.name.replace(/\.[^.]+$/,""),type:"gltf",assetName:file.name,position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},visible:true,hasSkeleton:!!gltf.scene.getObjectByProperty("isSkinnedMesh",true)};
-    this.project.world.objects.push(data);const object=gltf.scene;object.name=data.name;object.userData.editorId=id;
+    this.project.world.objects.push(data);this.project.world.assets||=[];this.project.world.assets.push({id:assetId,name:file.name,type:"gltf",mimeType:file.type});const object=gltf.scene;object.name=data.name;object.userData.editorId=id;
     object.traverse(c=>{c.userData.editorId=id;if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
     this.scene.add(object);this.objects.set(id,object);this.select(id);this.listObjects();this.changed();
     this.say("GLB/GLTF imported into the editable world. Skeleton hierarchy preserved where the source contains a rig.");
