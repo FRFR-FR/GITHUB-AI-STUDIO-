@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.env
+kaggle.json
+outputs/
+kaggle_job/
+*.zip
