@@ -352,7 +352,7 @@ function addClipFromAsset(asset, trackId, start, kind) {
   transact(project => {
     const clip = {
       id: uid("clip"), assetId: asset.id, name: asset.name, trackId, kind,
-      start, duration: Math.max(frameDuration(), Math.min(assetDuration || 8, 600)),
+      start, duration: Math.max(frameDuration(), Math.round(Math.min(assetDuration || 8, 600) * fps) / fps),
       sourceIn: 0, speed: 1, opacity: 100, scale: 100, rotation: 0, x: 0, y: 0,
       gain: 0, pan: 0, mute: false, keyframes: [], effects: [], blendMode: "source-over",
       fit: "cover"
