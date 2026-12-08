@@ -153,9 +153,10 @@ export function duplicateClip(project, clipId) {
 }
 
 export function addTrack(project, kind = "video") {
-  const same = project.tracks.filter(t => t.kind === kind).length + 1;
-  const track = { id: (kind === "audio" ? "A" : "V") + (same + 1), name: (kind === "audio" ? "Audio " : "Video ") + (same + 1), kind, hidden: false, locked: false, muted: false };
-  while (project.tracks.some(t => t.id === track.id)) track.id += "x";
+  const prefix = kind === "audio" ? "A" : "V";
+  let index = 1;
+  while (project.tracks.some(track => track.id === prefix + index)) index += 1;
+  const track = { id: prefix + index, name: (kind === "audio" ? "Audio " : "Video ") + index, kind, hidden: false, locked: false, muted: false };
   project.tracks.unshift(track);
   project.updatedAt = new Date().toISOString();
   return track;
