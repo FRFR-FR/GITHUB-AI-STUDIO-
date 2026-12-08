@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createWorld, createSceneTake, evaluateObject } from "../editor/scene-director.mjs";
 import {
   createProject, projectDuration, activeClips, moveClip, trimClip, splitClip,
-  deleteClip, duplicateClip, addTrack, slipClip, rollTrim, interpolateKeyframes, validateProject, createHistory
+  deleteClip, duplicateClip, addTrack, slipClip, rollTrim, rippleTrimClip, interpolateKeyframes, validateProject, createHistory
 } from "../editor/core.mjs";
 
 function fixture() {
@@ -229,3 +229,21 @@ test("slip edit rejects a locked track", () => {
   p.tracks.find(item=>item.id==="V1").locked=true;
   assert.throws(()=>slipClip(p,"one",1),/locked/);
 });
+
+
+test("ripple trim shifts downstream clips on the same track by the duration change", () => {
+  const p=fixture();
+  const result=rippleTrimClip(p,"one","right",8);
+  assert.equal(result.delta,-2);
+  assert.equal(p.clips.find(item=>item.id==="one").duration,8);
+  assert.equal(p.clips.find(item=>item.id==="two").start,10);
+  assert.equal(p.clips.find(item=>item.id==="sound").start,0);
+});
+
+test("ripple trim extends a clip and moves downstream clips later", () => {
+  const p=fixture();
+  const result=rippleTrimClip(p,"one","right",11);
+  assert.equal(result.delta,1);
+  assert.equal(p.clips.find(item=>item.id==="two").start,13);
+});
+
