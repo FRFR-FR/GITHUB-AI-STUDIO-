@@ -1,0 +1,142 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  createProject, projectDuration, activeClips, moveClip, trimClip, splitClip,
+  deleteClip, duplicateClip, addTrack, interpolateKeyframes, validateProject, createHistory
+} from "../editor/core.mjs";
+
+function fixture() {
+  const project = createProject({ settings: { width: 1280, height: 720, fps: 24, sampleRate: 48000 } });
+  project.clips.push(
+    { id: "one", name: "One", trackId: "V1", kind: "video", start: 0, duration: 10, sourceIn: 0, speed: 1, scale: 100, opacity: 100, x: 0, y: 0, rotation: 0 },
+    { id: "two", name: "Two", trackId: "V1", kind: "video", start: 12, duration: 5, sourceIn: 0, speed: 1, scale: 100, opacity: 100, x: 0, y: 0, rotation: 0 },
+    { id: "sound", name: "Sound", trackId: "A1", kind: "audio", start: 0, duration: 7, sourceIn: 0, speed: 1, gain: 0, pan: 0 }
+  );
+  return project;
+}
+
+test("project duration uses the latest clip end", () => {
+  assert.equal(projectDuration(fixture()), 17);
+});
+
+test("moveClip moves clips and keeps positions frame-aligned", () => {
+  const p = fixture();
+  const c = moveClip(p, "one", 3.141, "V2", { snap: false });
+  assert.equal(c.trackId, "V2");
+  assert.equal(c.start, Math.round(3.141 * 24) / 24);
+});
+
+test("moveClip rejects locked target tracks", () => {
+  const p = fixture();
+  p.tracks.find(t => t.id === "V2").locked = true;
+  assert.throws(() => moveClip(p, "one", 3, "V2"), /locked/);
+});
+
+test("left trim preserves the original end and advances source in", () => {
+  const p = fixture();
+  trimClip(p, "one", "left", 2);
+  const c = p.clips.find(x => x.id === "one");
+  assert.equal(c.start, 2);
+  assert.equal(c.duration, 8);
+  assert.equal(c.sourceIn, 2);
+});
+
+test("right trim changes duration but not start", () => {
+  const p = fixture();
+  trimClip(p, "one", "right", 6);
+  const c = p.clips.find(x => x.id === "one");
+  assert.equal(c.start, 0);
+  assert.equal(c.duration, 6);
+});
+
+test("split creates two adjacent clips with continuous source time", () => {
+  const p = fixture();
+  const second = splitClip(p, "one", 4);
+  const first = p.clips.find(x => x.id === "one");
+  assert.equal(first.duration, 4);
+  assert.equal(second.start, 4);
+  assert.equal(second.duration, 6);
+  assert.equal(second.sourceIn, 4);
+  assert.notEqual(first.id, second.id);
+});
+
+test("split rejects playheads outside the selected clip", () => {
+  const p = fixture();
+  assert.throws(() => splitClip(p, "one", 12), /inside the clip/);
+});
+
+test("normal delete leaves downstream clips in place", () => {
+  const p = fixture();
+  deleteClip(p, "one");
+  assert.equal(p.clips.find(x => x.id === "two").start, 12);
+});
+
+test("ripple delete shifts downstream clips on the same track only", () => {
+  const p = fixture();
+  deleteClip(p, "one", { ripple: true });
+  assert.equal(p.clips.find(x => x.id === "two").start, 2);
+  assert.equal(p.clips.find(x => x.id === "sound").start, 0);
+});
+
+test("ripple delete rejects locked source track", () => {
+  const p = fixture();
+  p.tracks.find(t => t.id === "V1").locked = true;
+  assert.throws(() => deleteClip(p, "one", { ripple: true }), /locked/);
+  assert.ok(p.clips.some(x => x.id === "one"));
+});
+
+test("duplicate creates independent clip at the next edit point", () => {
+  const p = fixture();
+  const copy = duplicateClip(p, "one");
+  assert.equal(copy.start, 10);
+  assert.equal(copy.duration, 10);
+  assert.notEqual(copy.id, "one");
+});
+
+test("addTrack creates a unique video track", () => {
+  const p = fixture();
+  const t = addTrack(p, "video");
+  assert.equal(t.kind, "video");
+  assert.ok(p.tracks.some(x => x.id === t.id));
+});
+
+test("activeClips ignores hidden tracks and includes active clips only", () => {
+  const p = fixture();
+  p.tracks.find(t => t.id === "V1").hidden = true;
+  const active = activeClips(p, 2);
+  assert.ok(!active.some(c => c.id === "one"));
+  assert.ok(active.some(c => c.id === "sound"));
+});
+
+test("activeClips excludes audio on muted tracks", () => {
+  const p = fixture();
+  p.tracks.find(t => t.id === "A1").muted = true;
+  const active = activeClips(p, 2);
+  assert.ok(!active.some(c => c.id === "sound"));
+});
+
+test("keyframe interpolation returns linear values between points", () => {
+  const c = { opacity: 100, keyframes: [{ time: 0, opacity: 0 }, { time: 2, opacity: 100 }] };
+  assert.equal(interpolateKeyframes(c, "opacity", 1), 50);
+});
+
+test("hold keyframes keep the first value until the next keyframe", () => {
+  const c = { keyframes: [{ time: 0, x: 10, interpolation: "hold" }, { time: 2, x: 30 }] };
+  assert.equal(interpolateKeyframes(c, "x", 1), 10);
+});
+
+test("project validation detects duplicate IDs and missing tracks", () => {
+  const p = fixture();
+  p.clips.push({ ...p.clips[0], trackId: "missing" });
+  assert.ok(validateProject(p).some(error => error.includes("unique")));
+  assert.ok(validateProject(p).some(error => error.includes("missing track")));
+});
+
+test("history supports undo and redo snapshots", () => {
+  const history = createHistory();
+  const before = { value: 1 };
+  const after = { value: 2 };
+  history.push(before);
+  assert.deepEqual(history.undo(after), before);
+  assert.deepEqual(history.redo(before), after);
+});
