@@ -3,6 +3,7 @@ import {
   splitClip, deleteClip, duplicateClip, addTrack, createHistory, validateProject
 } from "./core.mjs";
 import { MediaEngine } from "./media-engine.mjs";
+import { SceneDirector, createWorld } from "./scene-director.mjs";
 
 const $ = selector => document.querySelector(selector);
 const state = {
@@ -25,6 +26,7 @@ const state = {
 };
 const canvas = $("#previewCanvas");
 const engine = new MediaEngine(canvas, message => setStatus(message));
+let sceneDirector = null;
 const frameDuration = () => 1 / (state.project.settings.fps || 24);
 
 function setStatus(message, error = false) {
@@ -363,6 +365,30 @@ function addClipFromAsset(asset, trackId, start, kind) {
   }, "Media added to timeline");
 }
 
+function addSceneShotToTimeline(take) {
+  if (!sceneDirector) { setStatus("The 3D scene director is not available", true); return; }
+  const assetId = "github-scene-render";
+  engine.registerCanvasAsset(assetId, sceneDirector.canvas);
+  const track = state.project.tracks.find(item => item.id === "V1" && !item.locked) ||
+    state.project.tracks.find(item => item.kind === "video" && !item.locked);
+  if (!track) { setStatus("No editable video track is available", true); return; }
+  transact(project => {
+    project.sceneTakes ||= [];
+    if (!project.sceneTakes.some(item => item.id === take.id)) project.sceneTakes.push(deepClone(take));
+    const clip = {
+      id: uid("sceneclip"), assetId, sceneTakeId: take.id,
+      name: "3D TAKE · " + take.name, kind: "image", trackId: track.id,
+      start: Math.round(state.playhead * (project.settings.fps || 24)) / (project.settings.fps || 24),
+      duration: take.duration, sourceIn: 0, speed: 1, opacity: 100, scale: 100,
+      rotation: 0, x: 0, y: 0, gain: 0, pan: 0, mute: false,
+      keyframes: [], effects: [], blendMode: "source-over", fit: "cover"
+    };
+    project.clips.push(clip);
+    state.selected = clip.id;
+  }, "Authored 3D shot added to the edit timeline");
+  nav("edit");
+}
+
 function addTitle() {
   transact(project => {
     const clip = {
@@ -627,6 +653,7 @@ async function importProjectManifest(file) {
   $("#assets").querySelectorAll("[data-assetid]").forEach(node => node.remove());
   state.project = parsed;
   state.history = createHistory(120);
+  if (sceneDirector) await sceneDirector.loadProject(state.project);
   state.selected = null;
   state.playhead = 0;
   for (const assetMeta of state.project.assets || []) {
@@ -951,12 +978,35 @@ function nav(name) {
   $(".inspector").style.display = name === "edit" ? "" : "none";
   if (name !== "edit") $("#previewCanvas").classList.add("compact");
   else $("#previewCanvas").classList.remove("compact");
+  if (name === "scene") requestAnimationFrame(() => sceneDirector?.resize());
 }
 
 async function init() {
   try { state.db = await openDatabase(); } catch (error) { setStatus("Persistent media storage unavailable: " + error.message, true); }
   setupEvents();
   await restoreSavedProject();
+  state.project.world ||= createWorld();
+  state.project.sceneTakes ||= [];
+  sceneDirector = new SceneDirector(engine, () => scheduleAutosave(), take => addSceneShotToTimeline(take));
+  sceneDirector.onAssetImport = async file => {
+    const id = uid("worldasset");
+    if (state.db) await dbRequest("assets", "readwrite", store => store.put({ id, name: file.name, type: "gltf", mimeType: file.type, blob: file }));
+    return id;
+  };
+  sceneDirector.onAssetResolve = async id => {
+    if (state.db) {
+      const row = await dbRequest("assets", "readonly", store => store.get(id));
+      if (row?.blob) return row.blob instanceof File ? row.blob : new File([row.blob], row.name || "world-model.glb", { type: row.mimeType || "model/gltf-binary" });
+    }
+    return null;
+  };
+  try {
+    await sceneDirector.mount($("#sceneDirector"), () => state.project, take => addSceneShotToTimeline(take));
+    engine.setSceneDirector(sceneDirector);
+    engine.registerCanvasAsset("github-scene-render", sceneDirector.canvas);
+  } catch (error) {
+    setStatus("3D scene tools are unavailable: " + error.message, true);
+  }
   renderTimeline();
   renderInspector();
   renderMarkers();
