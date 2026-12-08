@@ -10,7 +10,7 @@ Serve the repository over localhost (do not open the ES-module app directly as a
 4. Drag the body of a clip to move it. Drag its left or right edge to trim it. Cross-track moves are allowed between compatible video or audio tracks.
 5. Use **Split**, **Delete**, **Ripple delete**, **Duplicate**, **Snap**, **Ripple**, **Add V Track** and **Add A Track** in the timeline toolbar.
 6. Use **＋ Title** for an editable text layer or **＋ BG** for a generated colour background.
-7. Director mode converts each non-empty script paragraph/line into a timed, editable shot-card placeholder with the selected style, camera-move and lighting metadata.
+7. Director notes turn script lines into planning briefs only. They do not generate scene objects, images or footage. Use the 3D Scene workspace to build and direct the actual world, then record a shot take.
 8. Color controls apply basic preview filters to the selected clip. Composite controls provide a small set of real-time canvas filter nodes.
 9. Audio clips play through the Web Audio API with clip gain, pan, mute and fade-in/fade-out.
 10. Save stores the project and imported media in this browser's IndexedDB. Autosave also runs after edits.
