@@ -43,13 +43,17 @@ function sample(keys,id,property,time,base) {
 }
 
 export function evaluateObject(object,take,time) {
-  const pose={position:vector(object.position),rotation:vector(object.rotation),scale:scaleVector(object.scale),visible:object.visible!==false};
+  const pose={position:vector(object.position),rotation:vector(object.rotation),scale:scaleVector(object.scale),visible:object.visible!==false,joints:{}};
   for(const axis of ["x","y","z"]){
     pose.position[axis]=sample(take.keyframes,object.id,"position."+axis,time,pose.position[axis]);
     pose.rotation[axis]=sample(take.keyframes,object.id,"rotation."+axis,time,pose.rotation[axis]);
     pose.scale[axis]=sample(take.keyframes,object.id,"scale."+axis,time,pose.scale[axis]);
   }
   pose.visible=Boolean(sample(take.keyframes,object.id,"visible",time,pose.visible?1:0));
+  for(const joint of Object.keys(object.pose||{})) {
+    pose.joints[joint]={};
+    for(const axis of ["x","y","z"]) pose.joints[joint][axis]=sample(take.keyframes,object.id,"joint."+joint+"."+axis,time,Number(object.pose[joint]?.[axis]||0));
+  }
   return pose;
 }
 
@@ -87,7 +91,7 @@ export class SceneDirector {
     const e=document.createElement("div");e.className="wd-root";
     e.innerHTML=[
       '<div class="wd-main">',
-      '<div class="wd-bar"><button data-add="box">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button data-add="plane">＋ Plane</button><button data-add="character">＋ Character rig</button><button data-add="camera">＋ Camera</button><button data-add="directional">＋ Light</button><button data-mode="translate" class="active">Move W</button><button data-mode="rotate">Rotate E</button><button data-mode="scale">Scale R</button><button id="wdImport">Import GLB</button><button id="wdExport">Export GLB</button><input type="file" id="wdFile" accept=".glb,.gltf" hidden></div>',
+      '<div class="wd-bar"><button data-add="box">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button data-add="plane">＋ Plane</button><button data-add="character">＋ Character rig</button><button data-add="camera">＋ Camera</button><button data-add="directional">＋ Sun</button><button data-add="point">＋ Point light</button><button data-add="spot">＋ Spot light</button><button data-mode="translate" class="active">Move W</button><button data-mode="rotate">Rotate E</button><button data-mode="scale">Scale R</button><button id="wdImport">Import GLB</button><button id="wdExport">Export GLB</button><input type="file" id="wdFile" accept=".glb,.gltf" hidden></div>',
       '<div class="wd-view" id="wdView"><canvas id="wdCanvas" width="1280" height="720"></canvas><div class="wd-status" id="wdStatus">Loading the 3D world runtime…</div></div>',
       '<div class="wd-time"><div class="wd-bar" style="padding:0;border:0;background:transparent"><button id="wdNewTake" class="primary">＋ New shot</button><button id="wdKey">◆ Add keyframe</button><button id="wdBack">◀ Frame</button><button id="wdPlay">▶ Preview shot</button><button id="wdForward">Frame ▶</button><label class="wd-field" style="width:85px">Duration<input id="wdDuration" type="number" min=".1" max="600" step=".1" value="5"></label><span class="wd-muted" id="wdTime">00:00:00</span><button id="wdAddClip" class="primary">Add to edit timeline</button></div>',
       '<div class="wd-shots" id="wdShots"></div><input type="range" id="wdScrub" min="0" max="5" step=".0416667" value="0" style="width:100%"><div class="wd-lane" id="wdLane"><div class="wd-head" id="wdHead"></div></div><div class="wd-muted">This is manual scene direction: every shot is rendered from the actual 3D world, camera, lights and animated object transforms.</div></div>',
@@ -274,6 +278,7 @@ export class SceneDirector {
     for(const [id,v] of Object.entries(fields)){const el=this.ui.querySelector("#"+id);if(document.activeElement!==el)el.value=Number(v).toFixed(3);}
     const m=o.isMesh?o.material:o.children?.find(c=>c.isMesh)?.material;
     if(m?.color)this.ui.querySelector("#wdColor").value="#"+m.color.getHexString();
+    else if(o.isLight)this.ui.querySelector("#wdColor").value="#"+o.color.getHexString();
     if(m)this.ui.querySelector("#wdRough").value=m.roughness??.55;
     if(m)this.ui.querySelector("#wdMetal").value=m.metalness??.05;
     const special=this.ui.querySelector("#wdSpecial");
@@ -293,7 +298,8 @@ export class SceneDirector {
   editMaterial(property,value){
     const d=this.data(),o=this.objects.get(this.selectedId);if(!d||!o)return;
     d.material||={color:"#c47a4e",roughness:.55,metalness:.05};d.material[property]=property==="color"?value:Number(value);
-    o.traverse(c=>{if(!c.isMesh)return;if(property==="color")c.material.color?.set(value);else c.material[property]=Number(value);c.material.needsUpdate=true;});
+    if(o.isLight&&property==="color")o.color.set(value);
+    else o.traverse(c=>{if(!c.isMesh)return;if(property==="color")c.material.color?.set(value);else c.material[property]=Number(value);c.material.needsUpdate=true;});
     this.changed();this.draw();
   }
 
@@ -335,6 +341,7 @@ export class SceneDirector {
       const o=this.objects.get(d.id);if(!o)continue;
       const pose=evaluateObject(d,take,time);
       o.position.set(pose.position.x,pose.position.y,pose.position.z);o.rotation.set(pose.rotation.x,pose.rotation.y,pose.rotation.z);o.scale.set(pose.scale.x,pose.scale.y,pose.scale.z);o.visible=pose.visible;
+      for(const [joint,rotation] of Object.entries(pose.joints||{}))o.userData.joints?.[joint]?.rotation.set(rotation.x,rotation.y,rotation.z);
     }
   }
 
