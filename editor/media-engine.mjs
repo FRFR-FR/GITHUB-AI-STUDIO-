@@ -27,6 +27,8 @@ export class MediaEngine {
         element.addEventListener("loadedmetadata", () => { item.duration = Number.isFinite(element.duration) ? element.duration : 0; resolve(item); }, { once: true });
         element.addEventListener("error", () => resolve(item), { once: true });
       });
+      element.addEventListener("seeked", () => { if (!this.playing && this.lastProject) this.render(this.lastProject, this.lastTime, false); });
+      element.addEventListener("loadeddata", () => { if (!this.playing && this.lastProject) this.render(this.lastProject, this.lastTime, false); });
       element.load();
     } else if (type === "image") {
       const image = new Image();
@@ -37,8 +39,15 @@ export class MediaEngine {
       });
       image.src = url;
     } else {
-      item.duration = 0;
-      item.element = null;
+      const audio = document.createElement("audio");
+      audio.preload = "metadata";
+      audio.src = url;
+      item.element = audio;
+      item.loadPromise = new Promise(resolve => {
+        audio.addEventListener("loadedmetadata", () => { item.duration = Number.isFinite(audio.duration) ? audio.duration : 0; resolve(item); }, { once: true });
+        audio.addEventListener("error", () => resolve(item), { once: true });
+      });
+      audio.load();
     }
     this.assets.set(id, item);
     return item;
@@ -46,7 +55,8 @@ export class MediaEngine {
 
   restoreAsset(id, row) {
     if (!row || !row.blob) return null;
-    return this.addFile(id, row.blob);
+    const file = row.blob instanceof File ? row.blob : new File([row.blob], row.name || "restored-media", { type: row.blob.type || row.mimeType || "" });
+    return this.addFile(id, file);
   }
 
   getAsset(id) { return this.assets.get(id) || null; }
@@ -142,6 +152,9 @@ export class MediaEngine {
   }
 
   render(project, time, playing = false) {
+    this.lastProject = project;
+    this.lastTime = time;
+    this.playing = playing;
     const ctx = this.ctx;
     const width = this.canvas.width, height = this.canvas.height;
     ctx.save();
@@ -151,7 +164,10 @@ export class MediaEngine {
     ctx.fillStyle = project.settings.background || "#090d13";
     ctx.fillRect(0, 0, width, height);
 
-    const videoClips = activeClips(project, time, ["video", "image", "text", "generator", "shape"]);
+    const videoClips = activeClips(project, time, ["video", "image", "text", "generator", "shape"]).sort((a, b) => {
+      const rank = id => id === "V1" ? 0 : id === "V2" ? 1 : id.startsWith("T") ? 4 : 2;
+      return rank(a.trackId) - rank(b.trackId);
+    });
     const activeVideoIds = new Set();
     for (const clip of videoClips) {
       const track = project.tracks.find(t => t.id === clip.trackId);
@@ -175,7 +191,9 @@ export class MediaEngine {
         }
       }
       if (!clip.assetId && clip.kind === "video") continue;
-      const opacity = clamp(Number(this._clipValue(clip, "opacity", local) ?? 100), 0, 100) / 100;
+      let opacity = clamp(Number(this._clipValue(clip, "opacity", local) ?? 100), 0, 100) / 100;
+      if (clip.fadeIn) opacity *= clamp(local / clip.fadeIn, 0, 1);
+      if (clip.fadeOut) opacity *= clamp((clip.duration - local) / clip.fadeOut, 0, 1);
       const scale = clamp(Number(this._clipValue(clip, "scale", local) ?? 100), 1, 1000) / 100;
       const rotation = Number(this._clipValue(clip, "rotation", local) ?? 0) * Math.PI / 180;
       const x = Number(this._clipValue(clip, "x", local) ?? 0);
@@ -263,7 +281,15 @@ export class MediaEngine {
         const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
         source.buffer = buffer;
         source.playbackRate.value = clamp(Number(clip.speed || 1), 0.25, 4);
-        gain.gain.value = clip.mute ? 0 : dbToGain(Number(clip.gain || 0));
+        const targetGain = clip.mute ? 0 : dbToGain(Number(clip.gain || 0));
+        const fadeIn = Math.max(0, Number(clip.fadeIn || 0));
+        const fadeOut = Math.max(0, Number(clip.fadeOut || 0));
+        gain.gain.setValueAtTime(fadeIn ? 0 : targetGain, when);
+        if (fadeIn) gain.gain.linearRampToValueAtTime(targetGain, when + Math.min(fadeIn, remaining));
+        if (fadeOut && remaining > fadeOut) {
+          gain.gain.setValueAtTime(targetGain, when + remaining - fadeOut);
+          gain.gain.linearRampToValueAtTime(0, when + remaining);
+        }
         source.connect(gain);
         if (pan) { pan.pan.value = clamp(Number(clip.pan || 0) / 100, -1, 1); gain.connect(pan); pan.connect(destination); }
         else gain.connect(destination);
@@ -305,7 +331,15 @@ export class MediaEngine {
         const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
         source.buffer = buffer;
         source.playbackRate.value = clamp(Number(clip.speed || 1), 0.25, 4);
-        gain.gain.value = dbToGain(Number(clip.gain || 0));
+        const targetGain = dbToGain(Number(clip.gain || 0));
+        const fadeIn = Math.max(0, Number(clip.fadeIn || 0));
+        const fadeOut = Math.max(0, Number(clip.fadeOut || 0));
+        gain.gain.setValueAtTime(fadeIn ? 0 : targetGain, base + clip.start);
+        if (fadeIn) gain.gain.linearRampToValueAtTime(targetGain, base + clip.start + Math.min(fadeIn, playable));
+        if (fadeOut && playable > fadeOut) {
+          gain.gain.setValueAtTime(targetGain, base + clip.start + playable - fadeOut);
+          gain.gain.linearRampToValueAtTime(0, base + clip.start + playable);
+        }
         source.connect(gain);
         if (pan) { pan.pan.value = clamp(Number(clip.pan || 0) / 100, -1, 1); gain.connect(pan); pan.connect(audioDestination); }
         else gain.connect(audioDestination);
