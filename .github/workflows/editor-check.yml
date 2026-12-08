@@ -39,7 +39,7 @@ jobs:
       - name: Assemble downloadable editor package
         run: |
           mkdir -p dist/github-editor-mvp/editor dist/github-editor-mvp/docs
-          cp editor/index.html editor/app.mjs editor/core.mjs editor/media-engine.mjs editor/README.md dist/github-editor-mvp/editor/
+          cp editor/index.html editor/app.mjs editor/core.mjs editor/media-engine.mjs editor/scene-director.mjs editor/README.md dist/github-editor-mvp/editor/
           cp docs/EDITOR_ARCHITECTURE.md dist/github-editor-mvp/docs/
           cat > dist/github-editor-mvp/START-HERE.txt <<'EOF'
           GITHUB Editor browser MVP
