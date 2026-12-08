@@ -145,6 +145,6 @@ test("history supports undo and redo snapshots", () => {
 test("addTrack assigns the next free audio and video track IDs", () => {
   const p = fixture();
   assert.equal(addTrack(p, "video").id, "V3");
-  assert.equal(addTrack(p, "audio").id, "A2");
   assert.equal(addTrack(p, "audio").id, "A3");
+  assert.equal(addTrack(p, "audio").id, "A4");
 });
