@@ -191,6 +191,9 @@ export class SceneDirector {
       if(data.type==="hemisphere")object=new T.HemisphereLight(data.color||"#ffffff",data.groundColor||"#333333",Number(data.intensity??1));
       object.castShadow=data.castShadow!==false&&data.type!=="hemisphere";if(object.castShadow){object.shadow.mapSize.set(2048,2048);object.shadow.bias=-.00015;}
       if(data.type==="directional"||data.type==="spot"){object.target.position.set(0,0,-1);this.scene.add(object.target);}
+      if(data.type==="directional"){object.userData.helper=new T.DirectionalLightHelper(object,.5);this.scene.add(object.userData.helper);}
+      if(data.type==="point"){object.userData.helper=new T.PointLightHelper(object,.25);this.scene.add(object.userData.helper);}
+      if(data.type==="spot"){object.userData.helper=new T.SpotLightHelper(object);this.scene.add(object.userData.helper);}
     } else if(data.type==="character")object=this.makeRig(data);
     else if(data.type==="gltf")object=this.makeGltfPlaceholder(data);
     else{
@@ -230,7 +233,10 @@ export class SceneDirector {
       this.scene.add(object);this.objects.set(data.id,object);
     } catch(error) { this.say("Could not restore "+data.name+": "+error.message); }
   }
-  disposeTree(object){object.traverse?.(c=>{c.geometry?.dispose?.();if(Array.isArray(c.material))c.material.forEach(m=>m.dispose?.());else c.material?.dispose?.();});}
+  disposeTree(object){
+    if(object.userData?.helper){this.scene.remove(object.userData.helper);object.userData.helper.dispose?.();}
+    object.traverse?.(c=>{c.geometry?.dispose?.();if(Array.isArray(c.material))c.material.forEach(m=>m.dispose?.());else c.material?.dispose?.();});
+  }
   data(id=this.selectedId){return this.project.world.objects.find(o=>o.id===id)||null;}
   add(type){
     const n=this.project.world.objects.length+1,data={id:uid(type),name:type==="character"?"Character "+n:type[0].toUpperCase()+type.slice(1)+" "+n,type,
@@ -362,6 +368,7 @@ export class SceneDirector {
     const camera=cameraObject?.isCamera?cameraObject:this.editorCamera;
     camera.aspect=16/9;
     camera.updateProjectionMatrix();
+    for(const object of this.objects.values())object.userData?.helper?.update?.();
     this.renderer.render(this.scene,camera);
   }
 
@@ -490,7 +497,7 @@ export class SceneDirector {
 
   draw(){
     if(!this.renderer||!this.scene)return;
-    this.orbit?.update();const cam=this.editorCamera;
+    this.orbit?.update();for(const object of this.objects.values())object.userData?.helper?.update?.();const cam=this.editorCamera;
     this.renderer.render(this.scene,cam);
   }
 
