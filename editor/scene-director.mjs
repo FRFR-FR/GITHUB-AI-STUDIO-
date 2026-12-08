@@ -354,6 +354,17 @@ export class SceneDirector {
     this.renderer.render(this.scene,camera);
   }
 
+  renderTake(takeId,localTime) {
+    const take=this.project?.sceneTakes?.find(item=>item.id===takeId);
+    if(!take||!this.renderer||!this.scene)return;
+    this.applyTake(take,clamp(localTime,0,take.duration));
+    const cameraObject=this.objects.get(take.cameraId||this.project.world.activeCameraId);
+    const camera=cameraObject?.isCamera?cameraObject:this.editorCamera;
+    camera.aspect=16/9;
+    camera.updateProjectionMatrix();
+    this.renderer.render(this.scene,camera);
+  }
+
   listTakes(){
     const box=this.ui?.querySelector("#wdShots");if(!box)return;box.innerHTML="";
     for(const take of this.project.sceneTakes){
@@ -386,7 +397,9 @@ export class SceneDirector {
   async importModel(file){
     const loader=new this.GLTFLoader(),buffer=await file.arrayBuffer();
     const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,"",resolve,reject));
-    const id=uid("gltf"),data={id,name:file.name.replace(/\.[^.]+$/,""),type:"gltf",assetName:file.name,position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},visible:true,hasSkeleton:!!gltf.scene.getObjectByProperty("isSkinnedMesh",true)};
+    const id=uid("gltf"),assetId=this.onAssetImport?await this.onAssetImport(file):uid("worldasset");
+    this.assetCache.set(assetId,file);
+    const data={id,assetId,name:file.name.replace(/\.[^.]+$/,""),type:"gltf",assetName:file.name,position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},visible:true,hasSkeleton:!!gltf.scene.getObjectByProperty("isSkinnedMesh",true)};
     this.project.world.objects.push(data);this.project.world.assets||=[];this.project.world.assets.push({id:assetId,name:file.name,type:"gltf",mimeType:file.type});const object=gltf.scene;object.name=data.name;object.userData.editorId=id;
     object.traverse(c=>{c.userData.editorId=id;if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
     this.scene.add(object);this.objects.set(id,object);this.select(id);this.listObjects();this.changed();
