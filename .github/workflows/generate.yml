@@ -51,6 +51,16 @@ jobs:
         run: |
           python -m py_compile scripts/submit_kaggle.py tests/validate_templates.py
           python tests/validate_templates.py
+      - name: Verify Kaggle Actions secret is configured
+        env:
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          if [ -n "$KAGGLE_KEY" ]; then
+            echo "KAGGLE_KEY is present."
+          else
+            echo "::error::KAGGLE_KEY is missing."
+            exit 1
+          fi
 
   images:
     needs: validate
