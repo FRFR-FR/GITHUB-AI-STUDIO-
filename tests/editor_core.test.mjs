@@ -191,3 +191,11 @@ test("scene character joint evaluation interpolates articulated pose", () => {
   const pose = evaluateObject(character,take,.5);
   assert.equal(pose.joints.leftArm.z,.7);
 });
+
+
+test("keyframe easing curves shape the interpolation between keys", () => {
+  const easeIn = { keyframes:[{time:0,x:0,interpolation:"ease-in"},{time:1,x:100}] };
+  const easeOut = { keyframes:[{time:0,x:0,interpolation:"ease-out"},{time:1,x:100}] };
+  assert.equal(interpolateKeyframes(easeIn,"x",.5),25);
+  assert.equal(interpolateKeyframes(easeOut,"x",.5),75);
+});
