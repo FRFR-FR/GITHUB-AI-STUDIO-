@@ -5,11 +5,15 @@ on:
     branches: ["**"]
     paths:
       - "editor/**"
+      - "docs/EDITOR_*.md"
+      - "README.md"
       - "tests/validate_editor.py"
       - ".github/workflows/editor-check.yml"
   pull_request:
     paths:
       - "editor/**"
+      - "docs/EDITOR_*.md"
+      - "README.md"
       - "tests/validate_editor.py"
       - ".github/workflows/editor-check.yml"
   workflow_dispatch:
