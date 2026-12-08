@@ -66,7 +66,7 @@ export class SceneDirector {
   constructor(mediaEngine,onChange=()=>{},onShot=()=>{}) {
     this.mediaEngine=mediaEngine;this.onChange=onChange;this.onShot=onShot;this.project=null;
     this.THREE=null;this.scene=null;this.renderer=null;this.canvas=null;this.camera=null;this.editorCamera=null;
-    this.orbit=null;this.gizmo=null;this.objects=new Map();this.selectedId=null;this.mode="translate";
+    this.orbit=null;this.gizmo=null;this.objects=new Map();this.mixers=new Map();this.animationClips=new Map();this.selectedId=null;this.currentTakeId=null;this.mode="translate";
     this.takeId=null;this.time=0;this.duration=5;this.fps=24;this.root=null;this.status=null;
     this.animation=0;this.resizeObserver=null;this.raycaster=null;this.pointer=null;this.grid=null;this.floor=null;this.assetCache=new Map();this.onAssetImport=null;this.onAssetResolve=null;
     this.keyHandler=e=>this.keyDown(e);
@@ -102,8 +102,8 @@ export class SceneDirector {
       '<div class="wd-side">',
       '<div class="wd-panel"><h3>World settings</h3><label class="wd-field">World name<input id="wdWorldName"></label><div class="wd-row"><label class="wd-field">Background<input type="color" id="wdBackground" value="#202936"></label><label class="wd-field">Ambient<input type="number" id="wdAmbient" min="0" max="5" step=".05"></label></div><div class="wd-row"><button id="wdGround">Ground: On</button><button id="wdGrid">Grid: On</button></div></div>',
       '<div class="wd-panel"><h3>Scene hierarchy</h3><div id="wdObjects" class="wd-list"></div><div class="wd-row"><button id="wdDelete">Delete</button><button id="wdDuplicate">Duplicate</button></div></div>',
-      '<div class="wd-panel"><h3>Object transform</h3><div id="wdSelected" class="wd-muted">Nothing selected</div><div class="wd-row three"><label class="wd-field">X<input id="wdX" type="number" step=".1"></label><label class="wd-field">Y<input id="wdY" type="number" step=".1"></label><label class="wd-field">Z<input id="wdZ" type="number" step=".1"></label></div><div class="wd-row three"><label class="wd-field">Rot X°<input id="wdRX" type="number"></label><label class="wd-field">Rot Y°<input id="wdRY" type="number"></label><label class="wd-field">Rot Z°<input id="wdRZ" type="number"></label></div><div class="wd-row three"><label class="wd-field">Scale X<input id="wdSX" type="number" min=".01" step=".1"></label><label class="wd-field">Scale Y<input id="wdSY" type="number" min=".01" step=".1"></label><label class="wd-field">Scale Z<input id="wdSZ" type="number" min=".01" step=".1"></label></div><div class="wd-row"><label class="wd-field">Material<input id="wdColor" type="color" value="#c47a4e"></label><label class="wd-field">Roughness<input id="wdRough" type="number" min="0" max="1" step=".05"></label></div><div class="wd-row"><label class="wd-field">Metalness<input id="wdMetal" type="number" min="0" max="1" step=".05"></label><label class="wd-field">Intensity / FOV<input id="wdSpecial" type="number" step=".1"></label></div><button id="wdSetCamera">Set selected camera as shot camera</button></div>',
-      '<div class="wd-panel"><h3>Character articulation</h3><label class="wd-field">Joint<select id="wdJoint"><option value="head">Head</option><option value="leftArm">Left arm</option><option value="rightArm">Right arm</option><option value="leftForearm">Left forearm</option><option value="rightForearm">Right forearm</option><option value="leftLeg">Left leg</option><option value="rightLeg">Right leg</option></select></label><div class="wd-row three"><label class="wd-field">X°<input id="wdJX" type="number" value="0"></label><label class="wd-field">Y°<input id="wdJY" type="number" value="0"></label><label class="wd-field">Z°<input id="wdJZ" type="number" value="0"></label></div><button id="wdApplyPose">Apply pose</button><div class="wd-muted">Procedural rig has articulated head, upper/lower arms and legs. Imported GLB/GLTF skeletons retain their bone hierarchy.</div></div>',
+      '<div class="wd-panel"><h3>Object transform</h3><div id="wdSelected" class="wd-muted">Nothing selected</div><div class="wd-row three"><label class="wd-field">X<input id="wdX" type="number" step=".1"></label><label class="wd-field">Y<input id="wdY" type="number" step=".1"></label><label class="wd-field">Z<input id="wdZ" type="number" step=".1"></label></div><div class="wd-row three"><label class="wd-field">Rot X°<input id="wdRX" type="number"></label><label class="wd-field">Rot Y°<input id="wdRY" type="number"></label><label class="wd-field">Rot Z°<input id="wdRZ" type="number"></label></div><div class="wd-row three"><label class="wd-field">Scale X<input id="wdSX" type="number" min=".01" step=".1"></label><label class="wd-field">Scale Y<input id="wdSY" type="number" min=".01" step=".1"></label><label class="wd-field">Scale Z<input id="wdSZ" type="number" min=".01" step=".1"></label></div><div class="wd-row"><label class="wd-field">Material<input id="wdColor" type="color" value="#c47a4e"></label><label class="wd-field">Roughness<input id="wdRough" type="number" min="0" max="1" step=".05"></label></div><div class="wd-row"><label class="wd-field">Metalness<input id="wdMetal" type="number" min="0" max="1" step=".05"></label><label class="wd-field">Intensity / FOV<input id="wdSpecial" type="number" step=".1"></label></div><button id="wdSetCamera">Set selected camera as shot camera</button><button id="wdFocus">Frame selected object</button></div>',
+      '<div class="wd-panel"><h3>Character articulation</h3><label class="wd-field">Joint<select id="wdJoint"><option value="head">Head</option><option value="leftArm">Left arm</option><option value="rightArm">Right arm</option><option value="leftForearm">Left forearm</option><option value="rightForearm">Right forearm</option><option value="leftLeg">Left leg</option><option value="rightLeg">Right leg</option></select></label><div class="wd-row three"><label class="wd-field">X°<input id="wdJX" type="number" value="0"></label><label class="wd-field">Y°<input id="wdJY" type="number" value="0"></label><label class="wd-field">Z°<input id="wdJZ" type="number" value="0"></label></div><button id="wdApplyPose">Apply pose</button><label class="wd-field">Imported rig animation<select id="wdAnimation"><option value="">No animation selected</option></select></label><div class="wd-row"><label class="wd-field">Playback speed<input id="wdAnimationSpeed" type="number" min=".1" max="4" step=".1" value="1"></label><button id="wdAddAnimation">Add to shot take</button></div><div class="wd-muted">Procedural rig has articulated head, upper/lower arms and legs. Imported GLB/GLTF skeleton animations can be assigned to shot takes.</div></div>',
       '</div>'
     ].join("");
     this.root.append(e);this.ui=e;this.canvas=e.querySelector("#wdCanvas");this.status=e.querySelector("#wdStatus");
@@ -144,7 +144,7 @@ export class SceneDirector {
   async rebuild() {
     this.gizmo.detach();
     for(const object of this.objects.values()){this.scene.remove(object);this.disposeTree(object);}
-    this.objects.clear();
+    this.objects.clear();this.mixers.clear();this.animationClips.clear();this.currentTakeId=null;
     for(const data of this.project.world.objects)this.createObject(data);
     for(const data of this.project.world.objects.filter(o=>o.type==="gltf"&&o.assetId)) await this.restoreImportedModel(data);
     this.scene.background.set(this.project.world.background||"#202936");
@@ -234,6 +234,8 @@ export class SceneDirector {
       object.scale.set(data.scale?.x??1,data.scale?.y??1,data.scale?.z??1);
       object.traverse(child=>{child.userData.editorId=data.id;if(child.isMesh){child.castShadow=true;child.receiveShadow=true;}});
       this.scene.add(object);this.objects.set(data.id,object);
+      this.animationClips.set(data.id,gltf.animations||[]);
+      if(gltf.animations?.length)this.mixers.set(data.id,new this.THREE.AnimationMixer(object));
     } catch(error) { this.say("Could not restore "+data.name+": "+error.message); }
   }
   disposeTree(object){
@@ -282,6 +284,7 @@ export class SceneDirector {
 
   inspector(){
     const d=this.data(),o=this.objects.get(this.selectedId);this.ui.querySelector("#wdSelected").textContent=d?d.name+" · "+d.type:"Nothing selected";
+    this.refreshAnimationChoices();
     if(!d||!o)return;
     const r=o.rotation,p=o.position,s=o.scale;
     const fields={wdX:p.x,wdY:p.y,wdZ:p.z,wdRX:r.x*180/Math.PI,wdRY:r.y*180/Math.PI,wdRZ:r.z*180/Math.PI,wdSX:s.x,wdSY:s.y,wdSZ:s.z};
@@ -347,7 +350,38 @@ export class SceneDirector {
     take.keyframes.sort((a,b)=>a.time-b.time);this.updateLane();this.changed();this.say("Recorded "+d.name+" transform at "+t.toFixed(3)+" seconds.");
   }
 
+  refreshAnimationChoices(){
+    const select=this.ui?.querySelector("#wdAnimation");if(!select)return;
+    const clips=this.animationClips.get(this.selectedId)||[];
+    const current=select.value;select.innerHTML='<option value="">No animation selected</option>';
+    clips.forEach((clip,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=clip.name||("Animation "+(index+1));select.append(option);});
+    if([...select.options].some(option=>option.value===current))select.value=current;
+  }
+
+  addAnimationToTake(){
+    const take=this.take(),clips=this.animationClips.get(this.selectedId)||[],index=Number(this.ui.querySelector("#wdAnimation").value);
+    if(!take){this.say("Create or select a shot take first.");return;}
+    if(!Number.isInteger(index)||!clips[index]){this.say("Select an imported GLB animation first.");return;}
+    const speed=clamp(Number(this.ui.querySelector("#wdAnimationSpeed").value)||1,.1,4);
+    take.animations ||= [];
+    take.animations=take.animations.filter(item=>item.objectId!==this.selectedId);
+    take.animations.push({objectId:this.selectedId,clipIndex:index,start:this.time,speed});
+    this.changed();this.say("Animation added to "+take.name+" at "+this.time.toFixed(2)+"s.");
+  }
+
+  resetTakeAnimations(take){
+    if(this.currentTakeId===take.id)return;
+    for(const mixer of this.mixers.values())mixer.stopAllAction();
+    for(const entry of take.animations||[]){
+      const mixer=this.mixers.get(entry.objectId),clip=this.animationClips.get(entry.objectId)?.[entry.clipIndex];
+      if(!mixer||!clip)continue;
+      mixer.clipAction(clip).reset().play();
+    }
+    this.currentTakeId=take.id;
+  }
+
   applyTake(take,time){
+    this.resetTakeAnimations(take);
     for(const d of this.project.world.objects){
       const o=this.objects.get(d.id);if(!o)continue;
       const pose=evaluateObject(d,take,time);
@@ -414,7 +448,7 @@ export class SceneDirector {
     const data={id,assetId,name:file.name.replace(/\.[^.]+$/,""),type:"gltf",assetName:file.name,position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},visible:true,hasSkeleton:!!gltf.scene.getObjectByProperty("isSkinnedMesh",true)};
     this.project.world.objects.push(data);this.project.world.assets||=[];this.project.world.assets.push({id:assetId,name:file.name,type:"gltf",mimeType:file.type});const object=gltf.scene;object.name=data.name;object.userData.editorId=id;
     object.traverse(c=>{c.userData.editorId=id;if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
-    this.scene.add(object);this.objects.set(id,object);this.select(id);this.listObjects();this.changed();
+    this.scene.add(object);this.objects.set(id,object);this.animationClips.set(id,gltf.animations||[]);if(gltf.animations?.length)this.mixers.set(id,new this.THREE.AnimationMixer(object));this.select(id);this.listObjects();this.changed();
     this.say("GLB/GLTF imported into the editable world. Skeleton hierarchy preserved where the source contains a rig.");
   }
 
@@ -446,6 +480,16 @@ export class SceneDirector {
   duplicate(){
     const d=this.data();if(!d)return;const copy=clone(d);copy.id=uid(d.type);copy.name+=" copy";copy.position.x+=1;
     this.project.world.objects.push(copy);this.createObject(copy);this.select(copy.id);this.changed();
+  }
+
+  focusSelected(){
+    const object=this.objects.get(this.selectedId);
+    if(!object){this.say("Select an object to frame.");return;}
+    const target=new this.THREE.Vector3();object.getWorldPosition(target);
+    this.orbit.target.copy(target);
+    const direction=this.editorCamera.position.clone().sub(this.orbit.target).normalize();
+    this.editorCamera.position.copy(target.clone().add(direction.multiplyScalar(Math.max(3,object.getWorldScale(new this.THREE.Vector3()).length()*3))));
+    this.orbit.update();this.draw();this.say("Viewport framed on "+object.name+".");
   }
 
   activeCamera(){
@@ -500,6 +544,8 @@ export class SceneDirector {
     this.ui.querySelector("#wdSpecial").onchange=e=>this.editSpecial(e.target.value);
     this.ui.querySelector("#wdApplyPose").onclick=()=>this.applyPose();
     this.ui.querySelector("#wdSetCamera").onclick=()=>this.activeCamera();
+    this.ui.querySelector("#wdFocus").onclick=()=>this.focusSelected();
+    this.ui.querySelector("#wdAddAnimation").onclick=()=>this.addAnimationToTake();
     this.listTakes();
   }
 
@@ -518,6 +564,6 @@ export class SceneDirector {
   dispose(){
     cancelAnimationFrame(this.animation);window.removeEventListener("keydown",this.keyHandler);
     this.resizeObserver?.disconnect();this.gizmo?.dispose?.();this.orbit?.dispose?.();this.renderer?.dispose();
-    this.objects.clear();
+    this.objects.clear();this.mixers.clear();this.animationClips.clear();
   }
 }
