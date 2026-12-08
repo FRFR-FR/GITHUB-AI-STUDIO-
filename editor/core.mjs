@@ -1,3 +1,5 @@
+import { createDirectorState } from "./scene-core.mjs";
+
 export function deepClone(value) {
   return JSON.parse(JSON.stringify(value));
 }
@@ -18,6 +20,7 @@ export function createProject(overrides = {}) {
     clips: [],
     markers: [],
     assets: [],
+    director: createDirectorState(),
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
