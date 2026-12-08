@@ -443,7 +443,7 @@ export class MediaEngine {
 
   dispose() {
     this.stop();
-    for (const asset of this.assets.values()) URL.revokeObjectURL(asset.url);
+    for (const asset of this.assets.values()) if (asset.url) URL.revokeObjectURL(asset.url);
     this.assets.clear();
     if (this.audioContext && this.audioContext.state !== "closed") this.audioContext.close().catch(() => {});
   }
