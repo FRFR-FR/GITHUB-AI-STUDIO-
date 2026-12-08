@@ -90,7 +90,7 @@ Every feature in product documentation and the app must carry one of these state
 - 3D tracking/camera solve can reconstruct camera motion from footage where source quality supports it.
 - Track the distinction between true 3D geometry, 2.5D cards, layered parallax and camera-mapped imagery.
 - Import formats such as glTF/GLB, OBJ, FBX and Alembic only when the native reader is implemented and tested.
-- Dinoctor-inspired Director mode defines style packs, shot types, lighting cues, camera presets, environments and asset constraints; it must remain editable after creation.
+- Dinoctor-inspired Director mode records shot briefs and style/camera/lighting intentions only. It does not generate 3D worlds, scene objects or footage. Actual world construction, object staging, camera placement, lighting and character posing happen through direct 3D editing tools.
 
 ### Masks, roto and tracking
 - Bézier and geometric masks with feather, expansion, inversion, combine modes and keyframes.
