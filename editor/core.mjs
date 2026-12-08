@@ -102,6 +102,26 @@ export function trimClip(project, clipId, edge, time) {
   return clip;
 }
 
+export function rippleTrimClip(project,clipId,edge,time) {
+  const clip=project.clips.find(item=>item.id===clipId);
+  if(!clip)throw new Error("Clip not found");
+  const track=project.tracks.find(item=>item.id===clip.trackId);
+  if(track?.locked)throw new Error("Track is locked");
+  const fps=project.settings.fps||24,frame=1/fps;
+  const oldEnd=clip.start+clip.duration;
+  if(edge!=="right")throw new Error("Ripple trim currently supports the out edge");
+  const newEnd=Math.round(Number(time)*fps)/fps;
+  if(newEnd<clip.start+frame)throw new Error("Ripple trim would remove the entire clip");
+  const delta=newEnd-oldEnd;
+  clip.duration=newEnd-clip.start;
+  for(const next of project.clips) {
+    if(next.id===clip.id||next.trackId!==clip.trackId||next.start<oldEnd-1e-7)continue;
+    next.start=Math.max(0,Math.round((next.start+delta)*fps)/fps);
+  }
+  project.updatedAt=new Date().toISOString();
+  return {clip,delta};
+}
+
 export function slipClip(project, clipId, sourceDelta) {
   const clip=project.clips.find(item=>item.id===clipId);
   if(!clip)throw new Error("Clip not found");
