@@ -784,48 +784,66 @@ function redo() {
 }
 
 function addShotList() {
-  const lines = $("#script").value.split(/\n+|(?<=[.!?])\s{2,}/).map(line => line.trim()).filter(Boolean);
-  if (!lines.length) { setStatus("Paste a script first", true); return; }
-  let start = projectDuration(state.project);
-  transact(project => {
-    const track = project.tracks.find(t => t.kind === "video" && !t.locked);
-    if (!track) throw new Error("No editable video track");
-    for (const [index, line] of lines.entries()) {
-      const duration = Math.max(3, Math.min(10, line.split(/\s+/).length / 2.5));
-      project.clips.push({
-        id: uid("shot"), name: "SHOT " + String(index + 1).padStart(2, "0") + " · " + line.slice(0, 38),
-        trackId: track.id, kind: "generator", text: line, start, duration,
-        colorA: "#182b3e", colorB: "#ac6948", fontSize: 28, color: "#ffffff",
-        opacity: 100, scale: 100, rotation: 0, x: 0, y: 0, speed: 1,
-        keyframes: [], effects: [], direction: {
-          style: $("#style").value, camera: $("#camera").value, lighting: $("#light").value,
-          prompt: line
-        }
-      });
-      start += duration;
-    }
-    state.selected = project.clips[project.clips.length - 1].id;
-  }, lines.length + " shot placeholders created");
+  const lines = $("#script").value.split(/\\n+|(?<=[.!?])\\s{2,}/).map(line => line.trim()).filter(Boolean);
+  if (!lines.length) { setStatus("Paste a script to create shot notes", true); return; }
+  const fps = state.project.settings.fps || 24;
+  state.project.shotNotes ||= [];
+  for (const [index, line] of lines.entries()) {
+    const duration = Math.round(Math.max(3, Math.min(10, line.split(/\\s+/).length / 2.5)) * fps) / fps;
+    state.project.shotNotes.push({
+      id: uid("shotnote"),
+      name: "SHOT " + String(state.project.shotNotes.length + 1).padStart(2, "0"),
+      brief: line,
+      duration,
+      style: $("#style").value,
+      camera: $("#camera").value,
+      lighting: $("#light").value,
+      status: "UNDIRECTED"
+    });
+  }
+  scheduleAutosave();
   renderShotList();
+  setStatus(lines.length + " shot notes created. These are planning notes only; they do not generate footage or scene objects.");
 }
 
 function renderShotList() {
   const list = $("#shotList");
   if (!list) return;
   list.innerHTML = "";
-  state.project.clips.filter(clip => clip.direction).forEach(clip => {
+  const notes = state.project.shotNotes || [];
+  if (!notes.length) {
+    list.textContent = "No shot notes yet. Create notes from the script, then direct each one manually in the 3D Scene workspace.";
+    return;
+  }
+  for (const note of notes) {
     const item = document.createElement("div");
     item.className = "shot-item";
     const title = document.createElement("b");
-    title.textContent = clip.name;
+    title.textContent = note.name + " · " + note.status;
     const details = document.createElement("span");
-    details.textContent = clip.direction.style + " · " + clip.direction.camera + " · " + clip.direction.lighting;
-    const open = document.createElement("button");
-    open.textContent = "Select";
-    open.onclick = () => { selectClip(clip.id); seek(clip.start); };
-    item.append(title, details, open);
+    details.textContent = note.brief + " · " + note.duration.toFixed(1) + "s · " + note.camera + " · " + note.lighting;
+    const direct = document.createElement("button");
+    direct.textContent = "Direct in 3D";
+    direct.onclick = () => {
+      nav("scene");
+      requestAnimationFrame(() => {
+        const duration = $("#wdDuration");
+        if (duration) duration.value = note.duration;
+        if (sceneDirector) {
+          sceneDirector.newTake(note.name);
+          const take = sceneDirector.getTake();
+          if (take) take.name = note.name + " · " + note.brief.slice(0, 34);
+          sceneDirector.listTakes();
+          sceneDirector.markChanged?.();
+          note.status = "IN PRODUCTION";
+          scheduleAutosave();
+          renderShotList();
+        }
+      });
+    };
+    item.append(title, details, direct);
     list.append(item);
-  });
+  }
 }
 
 async function exportMaster() {
