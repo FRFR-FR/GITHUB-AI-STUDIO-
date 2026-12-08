@@ -323,9 +323,9 @@ export class SceneDirector {
     o.userData.joints[joint]?.rotation.set(pose.x,pose.y,pose.z);d.pose||={};d.pose[joint]=pose;this.changed();this.draw();
   }
 
-  newTake(){
+  newTake(name=null){
     const duration=clamp(Number(this.ui.querySelector("#wdDuration").value)||5,.1,600);
-    const take=createSceneTake("Shot "+String(this.project.sceneTakes.length+1).padStart(2,"0"),duration,this.project.world.activeCameraId,this.fps);
+    const take=createSceneTake(name||("Shot "+String(this.project.sceneTakes.length+1).padStart(2,"0")),duration,this.project.world.activeCameraId,this.fps);
     this.project.sceneTakes.push(take);this.takeId=take.id;this.time=0;this.listTakes();this.updateLane();this.changed();this.say("Shot take created. Animate camera and objects by moving them and recording keyframes.");
   }
 
