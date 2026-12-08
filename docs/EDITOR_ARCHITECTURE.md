@@ -10,10 +10,10 @@ The existing GITHUB-AI-STUDIO image and image/text-to-video generation workflow 
 
 ## 2. Delivery truth: current state
 
-- `editor/index.html` is an initial browser interaction prototype.
-- Implemented in this prototype: workspace navigation; sample timeline; five track lanes; import local video/audio/still files into the media pool; drag assets onto lanes; move and trim clip blocks; split at playhead; delete clips; add title/audio placeholders; script-to-shot placeholder generation; transform/timing inspector; keyframe metadata entry; simple preview colour-look controls; project manifest download.
-- Not implemented yet: production decode/playback, frame-accurate editing, audio mixing, final MP4/ProRes/DNx export, full undo/redo, autosave/recovery, node compositor, 3D world rendering, professional scopes, multicam, plugins, collaboration or AI inference.
-- The research report is a starting evidence bundle, not a complete requirements inventory. Its returned output contained 147 numbered sections, not 1,000. Version-dependent and weakly sourced statements require re-verification before becoming promises or acceptance criteria.
+- Current delivered state: a functional browser MVP, with exact shipped scope and limits recorded in Section 17 and `editor/README.md`.
+- The MVP includes local media import, browser Canvas preview, multi-track editing operations, simple effects and colour filters, transform keyframes, separate audio-track mixing, IndexedDB project/media persistence, portable ZIP save/restore and browser WebM export.
+- Not implemented: a native deterministic media engine, MP4/ProRes/DNx encoding, full node compositing, 3D world rendering, managed professional colour/HDR, advanced multicam, rotoscoping/tracking, native plugin hosting, cloud collaboration, or AI shot generation. These remain planned.
+- The research dossier used to seed this brief contained 147 numbered sections, not the requested 1,000. Vendor-specific/version-specific claims must be validated against primary sources before being treated as requirements.
 
 Every feature in product documentation and the app must carry one of these states: SHIPPED, EXPERIMENTAL, PLANNED, PROVIDER-DEPENDENT, PLUGIN-DEPENDENT or UNSUPPORTED.
 
