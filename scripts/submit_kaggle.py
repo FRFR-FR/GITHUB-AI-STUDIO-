@@ -58,8 +58,8 @@ def main():
         metadata = {
             "id": kernel_id, "title": f"GITHUB AI Studio {slug}",
             "code_file": "worker.py", "language": "python",
-            "kernel_type": "script", "is_private": True,
-            "enable_gpu": True, "enable_internet": True,
+            "kernel_type": "script", "is_private": "true",
+            "enable_gpu": "true", "enable_internet": "true",
             "machine_shape": "NvidiaTeslaT4", "dataset_sources": [],
             "competition_sources": [], "kernel_sources": [], "model_sources": []}
         (folder / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2))
