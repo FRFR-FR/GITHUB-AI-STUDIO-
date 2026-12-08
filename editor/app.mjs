@@ -784,12 +784,12 @@ function redo() {
 }
 
 function addShotList() {
-  const lines = $("#script").value.split(/\\n+|(?<=[.!?])\\s{2,}/).map(line => line.trim()).filter(Boolean);
+  const lines = $("#script").value.split(/\n+|(?<=[.!?])\s{2,}/).map(line => line.trim()).filter(Boolean);
   if (!lines.length) { setStatus("Paste a script to create shot notes", true); return; }
   const fps = state.project.settings.fps || 24;
   state.project.shotNotes ||= [];
   for (const [index, line] of lines.entries()) {
-    const duration = Math.round(Math.max(3, Math.min(10, line.split(/\\s+/).length / 2.5)) * fps) / fps;
+    const duration = Math.round(Math.max(3, Math.min(10, line.split(/\s+/).length / 2.5)) * fps) / fps;
     state.project.shotNotes.push({
       id: uid("shotnote"),
       name: "SHOT " + String(state.project.shotNotes.length + 1).padStart(2, "0"),
