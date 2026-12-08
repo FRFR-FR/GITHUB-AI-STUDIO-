@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createWorld, createSceneTake, evaluateObject } from "../editor/scene-director.mjs";
 import {
   createProject, projectDuration, activeClips, moveClip, trimClip, splitClip,
-  deleteClip, duplicateClip, addTrack, interpolateKeyframes, validateProject, createHistory
+  deleteClip, duplicateClip, addTrack, slipClip, rollTrim, interpolateKeyframes, validateProject, createHistory
 } from "../editor/core.mjs";
 
 function fixture() {
@@ -198,4 +198,34 @@ test("keyframe easing curves shape the interpolation between keys", () => {
   const easeOut = { keyframes:[{time:0,x:0,interpolation:"ease-out"},{time:1,x:100}] };
   assert.equal(interpolateKeyframes(easeIn,"x",.5),25);
   assert.equal(interpolateKeyframes(easeOut,"x",.5),75);
+});
+
+
+test("slip edit changes source in without moving the timeline clip", () => {
+  const p=fixture();
+  slipClip(p,"one",1/24);
+  const clip=p.clips.find(item=>item.id==="one");
+  assert.equal(clip.start,0);
+  assert.ok(Math.abs(clip.sourceIn-1/24)<1e-10);
+});
+
+test("roll trim moves the shared edit point and preserves the combined duration", () => {
+  const p=fixture();
+  const pair=rollTrim(p,"one","two",1);
+  assert.equal(pair.left.duration,11);
+  assert.equal(pair.right.start,11);
+  assert.equal(pair.right.duration,4);
+  assert.equal(pair.right.sourceIn,1);
+  assert.equal(pair.left.duration+pair.right.duration,15);
+});
+
+test("roll trim rejects non-adjacent clips", () => {
+  const p=fixture();
+  assert.throws(()=>rollTrim(p,"one","sound",1),/same track/);
+});
+
+test("slip edit rejects a locked track", () => {
+  const p=fixture();
+  p.tracks.find(item=>item.id==="V1").locked=true;
+  assert.throws(()=>slipClip(p,"one",1),/locked/);
 });
