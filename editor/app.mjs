@@ -950,7 +950,7 @@ function setupEvents() {
     if (!clip) return;
     transact(() => {
       clip.keyframes ||= [];
-      clip.keyframes.push({ time: state.playhead - clip.start, x: clip.x || 0, y: clip.y || 0, scale: clip.scale || 100, opacity: clip.opacity ?? 100, rotation: clip.rotation || 0, interpolation: "linear" });
+      clip.keyframes.push({ time: state.playhead - clip.start, x: clip.x || 0, y: clip.y || 0, scale: clip.scale || 100, opacity: clip.opacity ?? 100, rotation: clip.rotation || 0, interpolation: $("#keyframeInterpolation").value || "linear" });
       clip.keyframes.sort((a, b) => a.time - b.time);
     }, "Animation keyframe added");
   };
