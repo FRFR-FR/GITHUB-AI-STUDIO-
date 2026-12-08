@@ -269,3 +269,63 @@ Panel behaviours: resizable/dockable layouts; detachable viewers; saved workspac
 - FFmpeg documentation: https://ffmpeg.org/documentation.html
 - OpenTimelineIO documentation: https://opentimelineio.readthedocs.io/
 - OpenColorIO documentation: https://opencolorio.readthedocs.io/
+
+
+## 17. Browser MVP implementation status (2026-12-08)
+
+This section supersedes the earlier "initial browser shell only" status notes above. It describes code present on the development branch and must not be read as a claim of complete Resolve/After Effects/CapCut/Dinoctor parity.
+
+### Implemented in the current editor branch
+
+| Capability | Current status | Exact scope |
+|---|---|---|
+| Browser application shell | SHIPPED | Responsive workspace tabs, media pool, program canvas, timeline and Inspector |
+| File ingest | SHIPPED | Local video, image and audio file import; browser metadata loading |
+| Multi-track timeline | SHIPPED | Video/title/audio tracks; add more video/audio tracks |
+| Clip move/trim | SHIPPED | Pointer-based move, left/right trim, compatible cross-track move |
+| Frame quantization | SHIPPED | Edit positions quantized to the configured sequence fps; not a deterministic render clock |
+| Split/delete | SHIPPED | Split at the playhead, normal delete and same-track ripple delete |
+| Duplicate and snap | SHIPPED | Duplicate at next edit point; snap to clip edges, markers and sequence start |
+| Track controls | SHIPPED | Lock video/audio tracks, hide video tracks, mute audio tracks |
+| Text and generators | SHIPPED | Text clips and gradient background generator |
+| Preview | SHIPPED | Canvas compositing of imported image/video frames and generated text/background layers |
+| Transforms | SHIPPED | Position, scale, rotation, opacity, playback speed |
+| Keyframes | EXPERIMENTAL | Linear/hold interpolation for transform and opacity properties; no graph editor or expressions |
+| Effects | EXPERIMENTAL | Canvas blur, grayscale, sepia, hue shift, simple blend modes |
+| Primary colour | EXPERIMENTAL | Browser filter approximations for exposure, contrast, saturation and temperature; no managed grading pipeline |
+| Audio preview | SHIPPED | Audio-track BufferSource playback/mix with gain, pan, mute and clip fade controls |
+| Local project save | SHIPPED | IndexedDB project + imported media storage; localStorage manifest fallback |
+| Portable project backup | SHIPPED | ZIP package with JSON manifest and original imported files; uncompressed, 1 GB cap |
+| Browser render | EXPERIMENTAL | Real-time canvas capture to WebM through MediaRecorder; browser codec and performance dependent |
+| Director shot planner | SHIPPED | Script-to-shot placeholder clips plus editable text and style/camera/lighting metadata |
+| Automated tests | SHIPPED | Node unit tests cover project timing/edit operations; GitHub Actions validates modules and HTML |
+
+### Important implementation boundaries
+
+- Source video audio is currently not decoded/mixed. Only separately imported audio-track clips enter the audio mix.
+- Browser WebM rendering draws the current project composite in real time. It is not a deterministic offline render farm and cannot guarantee exact frame pacing on every device.
+- The browser renderer uses Canvas 2D filters. It is not an OpenFX/Fusion/After Effects GPU compositor.
+- The Director planner records scene direction; it does not build/animate a real 3D world, character rig, camera lens or lighting simulation.
+- The ZIP package is deliberately uncompressed and limited to 1 GB to keep the initial implementation simple. It is a GITHUB Editor package, not an interchange standard.
+- Imported media is stored locally in the browser. There is no server-side cloud project service.
+- The project is not yet deployed as a hosted site. The current development changes are on `feature/unified-video-editor` and in pull request #1.
+
+### Still planned before professional-editor claims are justified
+
+1. Native desktop packaging and filesystem/media permission model.
+2. Native media demux/decode, frame scheduler, proxies, optimized media, cache and deterministic renderer.
+3. MP4/H.264, H.265, AV1, ProRes and DNx render paths subject to encoder and licence checks.
+4. Embedded source-video audio, sample-accurate audio timeline, buses, automation, EQ/dynamics, loudness and surround.
+5. Ripple insert/overwrite, roll/slip/slide, multicam sync, compound timelines, nested sequences and interchange adapters.
+6. Full node compositor, masks, rotoscoping, chroma key, planar/3D tracking, particles, motion graph editor and expressions.
+7. 3D scene graph, geometry, materials, imported models, lights, world environments, virtual cameras, camera/lens controls and DOF.
+8. Managed colour pipeline, OpenColorIO/ACES, HDR, scopes, secondary grading and tracked windows.
+9. Caption, transcription, TTS, smart-edit and generative-media provider adapters with privacy, cost and model provenance.
+10. Plugin SDK, sandboxing, OpenFX/VST/AU hosts, collaboration service, revision graph and review links.
+11. Cross-platform performance, accessibility, large-project and crash-recovery test matrix.
+
+### Browser and resource caveats
+
+- Preferred initial browser target is current desktop Chrome or Edge because Canvas CaptureStream, MediaRecorder and Web Audio codec/API support vary by browser and device.
+- Large video decoding, audio decoding and ZIP package creation can consume substantial memory. The 1 GB ZIP cap is a protective limit, not a guarantee that all 1 GB packages fit on every device.
+- This branch must remain explicitly labelled an MVP until each native/advanced capability above has an implementation, reproducible test and capability-matrix entry.
