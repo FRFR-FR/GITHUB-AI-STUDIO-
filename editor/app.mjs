@@ -70,6 +70,8 @@ function transact(mutator, message = "Edit applied") {
   state.history.push(snapshot());
   try {
     mutator(state.project);
+    const validationErrors = validateProject(state.project);
+    if (validationErrors.length) throw new Error(validationErrors.join("; "));
     state.project.updatedAt = new Date().toISOString();
     renderTimeline();
     renderInspector();
@@ -199,6 +201,9 @@ function createClipElement(clip, scale) {
   const element = document.createElement("div");
   element.className = "clip " + (clip.kind === "audio" ? "audio" : clip.kind === "text" || clip.kind === "generator" ? "text" : clip.kind === "effect" ? "effect" : "") + (clip.id === state.selected ? " selected" : "");
   element.dataset.clipid = clip.id;
+  element.tabIndex = 0;
+  element.setAttribute("role", "button");
+  element.setAttribute("aria-label", clip.name + ", " + clip.start.toFixed(2) + " seconds, duration " + clip.duration.toFixed(2) + " seconds");
   element.style.left = (clip.start * scale) + "px";
   element.style.width = Math.max(25, clip.duration * scale) + "px";
   element.textContent = clip.name;
@@ -211,6 +216,9 @@ function createClipElement(clip, scale) {
   element.addEventListener("click", event => {
     event.stopPropagation();
     selectClip(clip.id);
+  });
+  element.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectClip(clip.id); }
   });
   element.addEventListener("pointerdown", event => startClipDrag(event, clip, element));
   return element;
@@ -234,12 +242,15 @@ function startClipDrag(event, clip, element) {
       clip.start = Math.max(0, originalStart + delta);
     } else if (mode === "left") {
       const end = originalStart + originalDuration;
-      const nextStart = Math.max(0, Math.min(end - FRAME, originalStart + delta));
+      const fps = state.project.settings.fps || 24;
+      const nextStart = Math.max(0, Math.min(end - frameDuration(), Math.round((originalStart + delta) * fps) / fps));
       clip.sourceIn = Math.max(0, (clip.sourceIn || 0) + (nextStart - clip.start) * (clip.speed || 1));
       clip.start = nextStart;
       clip.duration = end - nextStart;
     } else {
-      clip.duration = Math.max(FRAME, originalDuration + delta);
+      const fps = state.project.settings.fps || 24;
+      const quantizedEnd = Math.round((originalStart + originalDuration + delta) * fps) / fps;
+      clip.duration = Math.max(frameDuration(), quantizedEnd - originalStart);
     }
     element.style.left = (clip.start * pixelsPerSecond()) + "px";
     element.style.width = Math.max(25, clip.duration * pixelsPerSecond()) + "px";
@@ -336,10 +347,12 @@ function addClipFromAsset(asset, trackId, start, kind) {
     setStatus("That track is locked", true); return;
   }
   const assetDuration = asset.duration || (kind === "image" ? 5 : 8);
+  const fps = state.project.settings.fps || 24;
+  start = Math.max(0, Math.round(start * fps) / fps);
   transact(project => {
     const clip = {
       id: uid("clip"), assetId: asset.id, name: asset.name, trackId, kind,
-      start, duration: Math.max(FRAME, Math.min(assetDuration || 8, 600)),
+      start, duration: Math.max(frameDuration(), Math.min(assetDuration || 8, 600)),
       sourceIn: 0, speed: 1, opacity: 100, scale: 100, rotation: 0, x: 0, y: 0,
       gain: 0, pan: 0, mute: false, keyframes: [], effects: [], blendMode: "source-over",
       fit: "cover"
@@ -833,6 +846,7 @@ function setupEvents() {
   $("#generator").onclick = addTextGenerator;
   $("#marker").onclick = addMarker;
   $("#addTrack").onclick = () => transact(project => addTrack(project, "video"), "Video track added");
+  $("#addAudioTrack").onclick = () => transact(project => addTrack(project, "audio"), "Audio track added");
   $("#ripple").onclick = () => {
     state.ripple = !state.ripple;
     $("#ripple").classList.toggle("primary", state.ripple);
@@ -920,10 +934,11 @@ function setupEvents() {
     else if ((event.ctrlKey || event.metaKey) && (event.key.toLowerCase() === "y" || (event.key.toLowerCase() === "z" && event.shiftKey))) { event.preventDefault(); redo(); }
     else if (event.key === "Delete" || event.key === "Backspace") { event.preventDefault(); deleteSelected(); }
     else if (event.key.toLowerCase() === "s") splitSelected();
-    else if (event.key === "ArrowLeft") seek(state.playhead - FRAME);
-    else if (event.key === "ArrowRight") seek(state.playhead + FRAME);
+    else if (event.key === "ArrowLeft") seek(state.playhead - frameDuration());
+    else if (event.key === "ArrowRight") seek(state.playhead + frameDuration());
     else if (event.key === "Home") seek(0);
     else if (event.key === "End") seek(projectDuration(state.project));
+    else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); saveToBrowser(false).catch(error => setStatus(error.message, true)); }
   });
 }
 
