@@ -79,6 +79,15 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+      - name: Decode bundled reference image
+        run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          source = Path("assets/reference_frame.jpg.b64")
+          target = Path("assets/reference_frame.jpg")
+          target.write_bytes(base64.b64decode(source.read_text(encoding="utf-8").strip(), validate=True))
+          PY
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
