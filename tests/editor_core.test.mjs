@@ -180,3 +180,14 @@ test("scene transform evaluation interpolates authored object position and rotat
   assert.equal(pose.rotation.y,.6);
   assert.equal(pose.scale.x,1);
 });
+
+
+test("scene character joint evaluation interpolates articulated pose", () => {
+  const character = { id:"actor-2", position:{x:0,y:0,z:0}, rotation:{x:0,y:0,z:0}, scale:{x:1,y:1,z:1}, pose:{leftArm:{x:0,y:0,z:0}} };
+  const take = { keyframes:[
+    {objectId:"actor-2",property:"joint.leftArm.z",time:0,value:0},
+    {objectId:"actor-2",property:"joint.leftArm.z",time:1,value:1.4}
+  ]};
+  const pose = evaluateObject(character,take,.5);
+  assert.equal(pose.joints.leftArm.z,.7);
+});
