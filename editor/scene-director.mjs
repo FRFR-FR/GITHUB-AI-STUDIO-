@@ -447,8 +447,8 @@ export class SceneDirector {
   activeCamera(){
     const d=this.data();if(d?.type!=="camera"){this.say("Select a camera first.");return;}
     this.project.world.activeCameraId=d.id;
-    for(const t of this.project.sceneTakes)t.cameraId=d.id;
-    this.changed();this.say(d.name+" is the active shot camera.");
+    const activeTake=this.take();if(activeTake)activeTake.cameraId=d.id;
+    this.changed();this.say(d.name+" is the active camera for new shots"+(activeTake?" and the selected shot take":"")+".");
   }
 
   keyDown(e){
