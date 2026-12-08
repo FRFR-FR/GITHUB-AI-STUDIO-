@@ -37,7 +37,9 @@ The editor is being added as a separate module; the existing AI generation workf
 - [Editor implementation guide and staged product specification](docs/EDITOR_ARCHITECTURE.md)
 - [Editor prototype usage and limitations](editor/README.md)
 
-The current editor is an interaction prototype, not yet a finished professional NLE. It supports a mock multi-track timeline, local media import, clip movement/trimming/splitting/deletion, Director-mode shot placeholders and project JSON download. It does not yet render final MP4/ProRes/DNx media or implement the full native playback, compositing, grading, audio, 3D, multicam, plugin, collaboration and AI engine.
+The current editor is a functional browser MVP, not yet a finished professional NLE. It supports local video/image/audio import, canvas-based video preview, multi-track timeline editing (move, trim, split, delete, ripple-delete and duplicate), frame-quantized edit positions, track controls, text/background generators, basic effects and colour filters, transform keyframes, audio-track playback/mixing, local autosave, project ZIP backup/restore, Director shot placeholders and real-time WebM export through browser MediaRecorder.
+
+It does **not** yet provide MP4/ProRes/DNx output, deterministic native rendering, embedded source-video audio mixing, a professional node compositor, 3D world/virtual-camera rendering, multicam, advanced grading/HDR, rotoscoping, tracking, plugin hosting, cloud collaboration or AI shot generation. The exact shipped scope and limitations are documented in [the editor guide](editor/README.md) and [the technical roadmap](docs/EDITOR_ARCHITECTURE.md).
 
 ## Limits
 Kaggle free GPU capacity and account quotas are limited; jobs may queue or fail when no free accelerator is available. A working setup does not guarantee a completed generation. Start with one video, then increase batch sizes gradually. A 100-asset batch will likely need repeated sessions and depends on free quota availability.
