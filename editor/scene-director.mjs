@@ -35,7 +35,10 @@ function sample(keys,id,property,time,base) {
     const a=list[i],b=list[i+1];
     if(time>=a.time&&time<=b.time){
       if(a.interpolation==="hold")return a.value;
-      const t=(time-a.time)/Math.max(.000001,b.time-a.time);
+      let t=(time-a.time)/Math.max(.000001,b.time-a.time);
+      if(a.interpolation==="ease-in")t=t*t;
+      else if(a.interpolation==="ease-out")t=1-(1-t)*(1-t);
+      else if(a.interpolation==="ease-in-out"||a.interpolation==="smoothstep"||a.interpolation==="bezier")t=t*t*(3-2*t);
       return Number(a.value)+(Number(b.value)-Number(a.value))*t;
     }
   }
