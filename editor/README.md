@@ -8,7 +8,7 @@ Serve the repository over localhost (do not open the ES-module app directly as a
 2. Drag an asset from the Media Pool to a video or audio track. Double-click an asset to add it at the playhead.
 3. Select a clip to edit its transform, speed, gain, pan, opacity, text settings and supported effects in the Inspector.
 4. Drag the body of a clip to move it. Drag its left or right edge to trim it. Cross-track moves are allowed between compatible video or audio tracks.
-5. Use **Split**, **Delete**, **Ripple delete**, **Duplicate**, **Snap**, **Ripple**, **Add V Track** and **Add A Track** in the timeline toolbar.
+5. Use **Split**, **Slip**, **Roll**, **Ripple out trim**, **Delete**, **Ripple delete**, **Duplicate**, **Snap**, **Ripple**, **Add V Track** and **Add A Track** in the timeline toolbar.
 6. Use **＋ Title** for an editable text layer or **＋ BG** for a generated colour background.
 7. Director notes turn script lines into planning briefs only. They do not generate scene objects, images or footage. Use the 3D Scene workspace to build and direct the actual world, then record a shot take.
 8. Color controls apply basic preview filters to the selected clip. Composite controls provide a small set of real-time canvas filter nodes.
@@ -30,7 +30,7 @@ Open the **3D Scene** workspace. This is an authored scene editor, not text-to-v
 - Create shot takes, animate object/camera transforms with keyframes, scrub/preview the take, and use **Add to edit timeline** to insert it as an editable clip.
 - The main program preview and WebM render re-evaluate the authored 3D take at the shot clip's local timeline time.
 
-The current character creator is a simple procedural mannequin rig, not a photoreal character-creation system. Imported GLB/GLTF meshes and skeleton hierarchy can be loaded, but full retargeting, IK, motion capture cleanup, animation-clip editing and advanced rig controls are not yet implemented. Model files imported in this session are retained in browser IndexedDB when available.
+The procedural character creator is a stylized articulated mannequin, not a photoreal character-creation system. Imported GLB/GLTF animation clips can be assigned to shot takes and scrubbed in the 3D viewport. Full retargeting, IK, motion-capture cleanup and advanced rig controls are not yet implemented. Model files imported in this session are retained in browser IndexedDB when available.
 
 ## Keyboard shortcuts
 
