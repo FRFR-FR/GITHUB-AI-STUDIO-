@@ -353,7 +353,7 @@ export class MediaEngine {
     const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
     if (!mimeType) throw new Error("No supported WebM MediaRecorder codec was found");
 
-    const base = ctx.currentTime + 0.2;
+    const base = ctx.currentTime + 0.05;
     const sources = [];
     for (const item of prepared) {
       const { clip, buffer, offset, speed, playable } = item;
