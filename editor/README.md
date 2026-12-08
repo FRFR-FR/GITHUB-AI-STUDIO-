@@ -16,7 +16,7 @@ Serve the repository over localhost (do not open the ES-module app directly as a
 10. Save stores the project and imported media in this browser's IndexedDB. Autosave also runs after edits.
 11. **Download project + media ZIP** creates a portable, uncompressed ZIP package containing `project.json` and the imported original media. The current safety cap is 1 GB.
 12. **Open** can reopen that ZIP package or a project JSON. JSON files without bundled media may require the original files to be re-imported.
-13. **Render WebM master** records the canvas composite in real time via `canvas.captureStream()` and `MediaRecorder`. Keep the tab open and in the foreground until it finishes.
+13. **Render video master** records the canvas composite in real time via `canvas.captureStream()` and `MediaRecorder`. MP4 is chosen when the browser exposes a supported MP4 recorder; otherwise the export is WebM. Keep the tab open and in the foreground until it finishes.
 
 ## Direct 3D scene direction
 
@@ -45,7 +45,7 @@ The current character creator is a simple procedural mannequin rig, not a photor
 
 ## Exact limitations
 
-- Browser output is WebM only. It is not MP4, H.264/MP4, ProRes or DNx export. Available WebM codecs depend on the installed browser.
+- Browser output is MP4 only when `MediaRecorder.isTypeSupported()` reports a usable MP4 codec; otherwise it falls back to WebM. This does not provide ProRes or DNx output, deterministic offline rendering, or a guaranteed MP4 codec on every browser.
 - Export records in real time, so a 10-minute timeline requires approximately 10 minutes of active rendering. Playback and frame pacing depend on the browser, device and media decoders.
 - Audio tracks are mixed in the export. Audio embedded inside imported video files is currently muted/not mixed.
 - This is not yet a professional frame-accurate playback/rendering engine. Timeline positions and edit commands are quantized to the sequence frame rate, but browser playback and MediaRecorder are not a deterministic frame renderer.
