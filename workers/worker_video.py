@@ -19,7 +19,7 @@ if not torch.cuda.is_available():
 subprocess.check_call(["git", "clone", "--depth", "1",
     "https://github.com/Lightricks/LTX-Video.git", str(REPO)])
 subprocess.check_call([sys.executable, "-m", "pip", "install", "-q",
-    "-e", ".[inference]", "accelerate>=1.2.1"], cwd=REPO)
+    "-e", ".[inference]", "accelerate>=1.2.1", "imageio-ffmpeg"], cwd=REPO)
 
 # FP16 + sequential CPU offload for Kaggle T4-class GPUs.
 inference_py = REPO / "ltx_video" / "inference.py"
