@@ -1,0 +1,1 @@
+Retry the single five-second image-to-video office conversation demo. Use the reference frame in assets/reference_frame.jpg.b64, with natural dialogue gestures, small head turns and nods, subtle breathing, and preserve all characters and layout.
