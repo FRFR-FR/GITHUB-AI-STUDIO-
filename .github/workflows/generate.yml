@@ -54,7 +54,7 @@ jobs:
       - name: Verify Kaggle Actions secret is configured
         env:
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           if [ -n "$KAGGLE_API_TOKEN" ]; then
             echo "Kaggle API token secret is present."
@@ -78,7 +78,7 @@ jobs:
         env:
           KAGGLE_USERNAME: ausreyner
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           python scripts/submit_kaggle.py --mode image --count "${{ inputs.image_count || 1 }}" \
             --prompts prompts/images.txt --owner "$KAGGLE_USERNAME" \
@@ -115,7 +115,7 @@ jobs:
         env:
           KAGGLE_USERNAME: ausreyner
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           VIDEO_COUNT: ${{ inputs.video_count || 1 }}
           MOTION_PROMPT: ${{ inputs.prompt || 'Natural five-second conversation among the glossy faceless mannequin people in the supplied frame. Preserve their exact clothing colours, character identities, positions, body proportions, office layout, lighting and reflections. The standing figures listen and respond with gentle head turns and small nods; the seated figures make restrained hand gestures while conversing. Add subtle breathing and slight posture shifts. Keep everyone in their original place, maintain a steady wide composition with a very slow smooth camera push-in. No cuts, no new characters, no new objects, no morphing, no extra limbs, no camera shake, no text.' }}
         run: |
@@ -146,7 +146,7 @@ jobs:
         env:
           KAGGLE_USERNAME: ausreyner
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           python scripts/submit_kaggle.py --mode video --video-mode text \
             --count "${{ inputs.video_count || 1 }}" --prompt "${{ inputs.prompt || 'A cinematic 3D scene.' }}" \
