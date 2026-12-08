@@ -102,6 +102,43 @@ export function trimClip(project, clipId, edge, time) {
   return clip;
 }
 
+export function slipClip(project, clipId, sourceDelta) {
+  const clip=project.clips.find(item=>item.id===clipId);
+  if(!clip)throw new Error("Clip not found");
+  const track=project.tracks.find(item=>item.id===clip.trackId);
+  if(track?.locked)throw new Error("Track is locked");
+  const fps=project.settings.fps||24;
+  const quantized=Math.round(Number(sourceDelta)*fps)/fps;
+  clip.sourceIn=Math.max(0,(clip.sourceIn||0)+quantized*(clip.speed||1));
+  project.updatedAt=new Date().toISOString();
+  return clip;
+}
+
+export function rollTrim(project,leftClipId,rightClipId,delta) {
+  const left=project.clips.find(item=>item.id===leftClipId);
+  const right=project.clips.find(item=>item.id===rightClipId);
+  if(!left||!right)throw new Error("Both clips must exist for a roll trim");
+  if(left.trackId!==right.trackId)throw new Error("Roll trim requires clips on the same track");
+  const track=project.tracks.find(item=>item.id===left.trackId);
+  if(track?.locked)throw new Error("Track is locked");
+  const fps=project.settings.fps||24;
+  const frame=1/fps;
+  const amount=Math.round(Number(delta)*fps)/fps;
+  if(Math.abs((left.start+left.duration)-right.start)>frame+1e-6)throw new Error("Roll trim requires adjacent clips with a shared edit point");
+  const min=frame;
+  const leftDuration=left.duration+amount;
+  const rightDuration=right.duration-amount;
+  if(leftDuration<min||rightDuration<min)throw new Error("Roll trim would remove an entire clip");
+  const sourceIn=(right.sourceIn||0)+amount*(right.speed||1);
+  if(sourceIn<0)throw new Error("Roll trim would move the right source before its in point");
+  left.duration=leftDuration;
+  right.start=left.start+left.duration;
+  right.duration=rightDuration;
+  right.sourceIn=sourceIn;
+  project.updatedAt=new Date().toISOString();
+  return {left,right};
+}
+
 export function splitClip(project, clipId, time) {
   const index = project.clips.findIndex(c => c.id === clipId);
   if (index < 0) throw new Error("Clip not found");
