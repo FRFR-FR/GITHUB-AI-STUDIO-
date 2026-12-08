@@ -1,6 +1,13 @@
 name: Generate with Kaggle
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/generate.yml'
+      - 'scripts/**'
+      - 'workers/**'
+      - 'tests/**'
   workflow_dispatch:
     inputs:
       task:
@@ -20,7 +27,7 @@ on:
         required: true
         default: 1
       video_count:
-        description: Number of 5-second videos per selected video mode (1–2)
+        description: Number of 5-second videos per selected video mode (1–10)
         type: number
         required: true
         default: 1
