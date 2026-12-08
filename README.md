@@ -33,7 +33,7 @@ The default prompt is tailored to the attached 3D office scene: subtle head turn
 
 The editor is being added as a separate module; the existing AI generation workflow is preserved.
 
-- [Open the editor prototype](editor/index.html)
+- [Open the editor prototype source](editor/index.html) (run it through a local HTTP server as described in the editor guide).\n- [Downloadable editor MVP](https://github.com/FRFR-FR/GITHUB-AI-STUDIO-/actions) (open the latest successful **Editor prototype checks** run and download the `github-editor-mvp` artifact).
 - [Editor implementation guide and staged product specification](docs/EDITOR_ARCHITECTURE.md)
 - [Editor prototype usage and limitations](editor/README.md)
 
