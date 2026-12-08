@@ -1,6 +1,6 @@
 import {
   createProject, deepClone, projectDuration, activeClips, moveClip, trimClip,
-  splitClip, deleteClip, duplicateClip, addTrack, createHistory, validateProject
+  splitClip, deleteClip, duplicateClip, addTrack, slipClip, rollTrim, createHistory, validateProject
 } from "./core.mjs";
 import { MediaEngine } from "./media-engine.mjs";
 import { SceneDirector, createWorld } from "./scene-director.mjs";
@@ -749,6 +749,23 @@ function seek(time) {
   } else drawPreview();
 }
 
+function rollSelected(delta) {
+  const clip=state.project.clips.find(item=>item.id===state.selected);
+  if(!clip){setStatus("Select a clip first",true);return;}
+  const sameTrack=state.project.clips.filter(item=>item.trackId===clip.trackId&&item.id!==clip.id).sort((a,b)=>a.start-b.start);
+  const frame=frameDuration();
+  let left=null,right=null;
+  if(delta>0) {
+    left=clip;
+    right=sameTrack.find(item=>Math.abs(item.start-(clip.start+clip.duration))<=frame+1e-6)||null;
+  } else {
+    right=clip;
+    left=[...sameTrack].reverse().find(item=>Math.abs((item.start+item.duration)-clip.start)<=frame+1e-6)||null;
+  }
+  if(!left||!right){setStatus("Roll trim needs an adjacent clip on the same track",true);return;}
+  transact(()=>rollTrim(state.project,left.id,right.id,delta), "Shared edit point rolled by one frame");
+}
+
 function splitSelected() {
   if (!state.selected) return;
   transact(() => {
@@ -909,6 +926,16 @@ function setupEvents() {
   $("#back").onclick = () => seek(state.playhead - frameDuration());
   $("#forward").onclick = () => seek(state.playhead + frameDuration());
   $("#split").onclick = splitSelected;
+  $("#slipLeft").onclick = () => {
+    if (!state.selected) return;
+    transact(() => slipClip(state.project, state.selected, -frameDuration()), "Clip slipped back one frame");
+  };
+  $("#slipRight").onclick = () => {
+    if (!state.selected) return;
+    transact(() => slipClip(state.project, state.selected, frameDuration()), "Clip slipped forward one frame");
+  };
+  $("#rollLeft").onclick = () => rollSelected(-frameDuration());
+  $("#rollRight").onclick = () => rollSelected(frameDuration());
   $("#delete").onclick = () => deleteSelected(false);
   $("#rippleDelete").onclick = () => deleteSelected(true);
   $("#duplicate").onclick = () => {
@@ -987,13 +1014,13 @@ function setupEvents() {
   });
   $("#fadeIn").onclick = () => {
     const clip = state.project.clips.find(item => item.id === state.selected);
-    if (clip?.kind === "audio") transact(() => { clip.fadeIn = Math.min(2, clip.duration / 2); }, "Audio fade-in set");
-    else setStatus("Select an audio clip first", true);
+    if (clip) transact(() => { clip.fadeIn = Math.min(2, clip.duration / 2); }, "Fade-in transition set");
+    else setStatus("Select a clip first", true);
   };
   $("#fadeOut").onclick = () => {
     const clip = state.project.clips.find(item => item.id === state.selected);
-    if (clip?.kind === "audio") transact(() => { clip.fadeOut = Math.min(2, clip.duration / 2); }, "Audio fade-out set");
-    else setStatus("Select an audio clip first", true);
+    if (clip) transact(() => { clip.fadeOut = Math.min(2, clip.duration / 2); }, "Fade-out transition set");
+    else setStatus("Select a clip first", true);
   };
   document.querySelectorAll(".nav button").forEach(button => button.addEventListener("click", () => nav(button.dataset.page)));
   $("#search").addEventListener("input", event => {
