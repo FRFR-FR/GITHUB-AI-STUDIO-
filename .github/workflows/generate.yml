@@ -1,0 +1,129 @@
+name: Generate with Kaggle
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Select generation mode
+        type: choice
+        required: true
+        default: image-to-video
+        options: [images, image-to-video, text-to-video, all]
+      prompt:
+        description: Motion prompt or text-to-video scene prompt
+        type: string
+        required: false
+        default: "A polished cinematic 3D office meeting. Preserve the same glossy faceless mannequin characters, clothing colors, positions and bright modern office. Add natural subtle conversation: small head turns, gentle nods, restrained hand gestures, slight weight shifts and breathing. Keep the original layout and reflections, with a slow smooth camera push-in. No scene cuts, no new characters, no morphing or extra limbs."
+      image_count:
+        description: Number of still images (1–10)
+        type: number
+        required: true
+        default: 1
+      video_count:
+        description: Number of 5-second videos per selected video mode (1–2)
+        type: number
+        required: true
+        default: 1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gh-ai-studio-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate Python and worker templates
+        run: |
+          python -m py_compile scripts/submit_kaggle.py tests/validate_templates.py
+          python tests/validate_templates.py
+
+  images:
+    needs: validate
+    if: ${{ inputs.task == 'images' || inputs.task == 'all' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Submit still-image job
+        env:
+          KAGGLE_USERNAME: ausreyner
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          python scripts/submit_kaggle.py --mode image --count "${{ inputs.image_count }}" \
+            --prompts prompts/images.txt --owner "$KAGGLE_USERNAME" \
+            --wait-minutes 330 --output-dir outputs/images
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gh-ai-studio-images
+          path: outputs/images/
+          if-no-files-found: warn
+          retention-days: 3
+
+  image-to-video:
+    needs: validate
+    if: ${{ inputs.task == 'image-to-video' || inputs.task == 'all' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Submit image + text video job
+        env:
+          KAGGLE_USERNAME: ausreyner
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          python scripts/submit_kaggle.py --mode video --video-mode image \
+            --count "${{ inputs.video_count }}" --prompt "${{ inputs.prompt }}" \
+            --prompts prompts/videos.txt --input-image assets/reference_frame.jpg \
+            --owner "$KAGGLE_USERNAME" --wait-minutes 330 --output-dir outputs/image-to-video
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gh-ai-studio-image-to-video
+          path: outputs/image-to-video/
+          if-no-files-found: warn
+          retention-days: 3
+
+  text-to-video:
+    needs: validate
+    if: ${{ inputs.task == 'text-to-video' || inputs.task == 'all' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Submit text-to-video job
+        env:
+          KAGGLE_USERNAME: ausreyner
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          python scripts/submit_kaggle.py --mode video --video-mode text \
+            --count "${{ inputs.video_count }}" --prompt "${{ inputs.prompt }}" \
+            --prompts prompts/videos.txt --owner "$KAGGLE_USERNAME" \
+            --wait-minutes 330 --output-dir outputs/text-to-video
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gh-ai-studio-text-to-video
+          path: outputs/text-to-video/
+          if-no-files-found: warn
+          retention-days: 3
