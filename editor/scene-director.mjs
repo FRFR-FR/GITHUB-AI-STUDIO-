@@ -458,7 +458,7 @@ export class SceneDirector {
     exportScene.add(new this.THREE.HemisphereLight(0xeaf1ff,0x3d4652,Number(this.project.world.ambientIntensity??.65)));
     for(const data of this.project.world.objects){
       const source=this.objects.get(data.id);if(!source)continue;
-      const copy=source.clone(true);copy.userData={...source.userData,editorId:data.id};
+      const copy=source.clone(true);copy.userData={editorId:data.id};
       exportScene.add(copy);
     }
     const exporter=new this.GLTFExporter();
