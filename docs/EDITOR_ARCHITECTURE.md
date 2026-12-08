@@ -12,7 +12,7 @@ The existing GITHUB-AI-STUDIO image and image/text-to-video generation workflow 
 
 - Current delivered state: a functional browser MVP, with exact shipped scope and limits recorded in Section 17 and `editor/README.md`.
 - The MVP includes local media import, browser Canvas preview, multi-track editing operations, simple effects and colour filters, transform keyframes, separate audio-track mixing, IndexedDB project/media persistence, portable ZIP save/restore and browser WebM export.
-- Not implemented: a native deterministic media engine, MP4/ProRes/DNx encoding, full node compositing, 3D world rendering, managed professional colour/HDR, advanced multicam, rotoscoping/tracking, native plugin hosting, cloud collaboration, or AI shot generation. These remain planned.
+- Not implemented: a native deterministic media engine, guaranteed cross-browser MP4 / ProRes / DNx encoding, full node compositing, 3D world rendering, managed professional colour/HDR, advanced multicam, rotoscoping/tracking, native plugin hosting, cloud collaboration, or AI shot generation. These remain planned.
 - The research dossier used to seed this brief contained 147 numbered sections, not the requested 1,000. Vendor-specific/version-specific claims must be validated against primary sources before being treated as requirements.
 
 Every feature in product documentation and the app must carry one of these states: SHIPPED, EXPERIMENTAL, PLANNED, PROVIDER-DEPENDENT, PLUGIN-DEPENDENT or UNSUPPORTED.
