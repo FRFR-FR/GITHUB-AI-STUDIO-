@@ -35,7 +35,8 @@ function setStatus(message, error = false) {
 }
 
 function uid(prefix = "id") {
-  return prefix + "-" + crypto.randomUUID();
+  const suffix = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  return prefix + "-" + suffix;
 }
 
 function openDatabase() {
@@ -300,6 +301,11 @@ function renderInspector() {
   $("#fontSize").value = clip.fontSize || 64;
   $("#fontFamily").value = clip.fontFamily || "Arial";
   $("#fontColor").value = clip.color || "#ffffff";
+  const grade = clip.grade || {};
+  $("#exposure").value = grade.exposure ?? 0;
+  $("#contrast").value = grade.contrast ?? 100;
+  $("#saturation").value = grade.saturation ?? 100;
+  $("#temperature").value = grade.temperature ?? 0;
   $("#blendMode").value = clip.blendMode || "source-over";
   $("#fxList").innerHTML = "";
   for (const [index, effect] of (clip.effects || []).entries()) {
@@ -425,6 +431,7 @@ async function importFiles(files) {
 }
 
 function addAssetCard(asset) {
+  $("#emptyAssets")?.remove();
   const card = document.createElement("div");
   card.className = "asset";
   card.draggable = true;
@@ -606,6 +613,7 @@ async function importProjectManifest(file) {
   state.assets.clear();
   $("#assets").querySelectorAll("[data-assetid]").forEach(node => node.remove());
   state.project = parsed;
+  state.history = createHistory(120);
   state.selected = null;
   state.playhead = 0;
   for (const assetMeta of state.project.assets || []) {
@@ -781,7 +789,21 @@ async function exportMaster() {
 
 function setupEvents() {
   $("#import").onclick = () => $("#files").click();
-  $("#files").addEventListener("change", event => importFiles(event.target.files).catch(error => setStatus(error.message, true)));
+  $("#files").addEventListener("change", event => {
+    importFiles(event.target.files).catch(error => setStatus(error.message, true));
+    event.target.value = "";
+  });
+  $("#audioFileInput").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      await importFiles([file]);
+      const asset = [...state.assets.values()].find(item => item.name === file.name && item.type === "audio");
+      const track = state.project.tracks.find(item => item.kind === "audio" && !item.locked);
+      if (asset && track) addClipFromAsset(asset, track.id, state.playhead, "audio");
+    } catch (error) { setStatus(error.message, true); }
+    event.target.value = "";
+  });
   $("#save").onclick = () => saveToBrowser(false).catch(error => setStatus(error.message, true));
   $("#save2").onclick = () => downloadProjectPackage().catch(error => setStatus(error.message, true));
   $("#openProject").onclick = () => $("#projectFile").click();
@@ -792,6 +814,7 @@ function setupEvents() {
   };
   $("#export").onclick = () => nav("deliver");
   $("#renderWebm").onclick = exportMaster;
+  $("#renderFps").value = String(state.project.settings.fps || 24);
   $("#renderFps").onchange = event => { state.project.settings.fps = Number(event.target.value); renderTimeline(); drawPreview(); scheduleAutosave(); };
   $("#play").onclick = togglePlayback;
   $("#start").onclick = () => seek(0);
@@ -806,6 +829,7 @@ function setupEvents() {
     transact(project => { state.selected = duplicateClip(project, state.selected).id; }, "Clip duplicated");
   };
   $("#title").onclick = addTitle;
+  $("#audio").onclick = () => $("#audioFileInput").click();
   $("#generator").onclick = addTextGenerator;
   $("#marker").onclick = addMarker;
   $("#addTrack").onclick = () => transact(project => addTrack(project, "video"), "Video track added");
@@ -831,6 +855,7 @@ function setupEvents() {
   $("#makeShots").onclick = addShotList;
   $("#addFx").onclick = () => addEffect("blur");
   $("#addFx2").onclick = () => addEffect("blur");
+  document.querySelectorAll("#effectType, #effectTypeInspector").forEach(select => select.addEventListener("change", event => addEffect(event.target.value)));
   $("#effectType").onchange = event => addEffect(event.target.value);
   $("#keyframe").onclick = () => {
     const clip = state.project.clips.find(item => item.id === state.selected);
@@ -874,11 +899,13 @@ function setupEvents() {
   });
   $("#fadeIn").onclick = () => {
     const clip = state.project.clips.find(item => item.id === state.selected);
-    if (clip) transact(() => { clip.fadeIn = Math.min(2, clip.duration / 2); }, "Audio fade-in set");
+    if (clip?.kind === "audio") transact(() => { clip.fadeIn = Math.min(2, clip.duration / 2); }, "Audio fade-in set");
+    else setStatus("Select an audio clip first", true);
   };
   $("#fadeOut").onclick = () => {
     const clip = state.project.clips.find(item => item.id === state.selected);
-    if (clip) transact(() => { clip.fadeOut = Math.min(2, clip.duration / 2); }, "Audio fade-out set");
+    if (clip?.kind === "audio") transact(() => { clip.fadeOut = Math.min(2, clip.duration / 2); }, "Audio fade-out set");
+    else setStatus("Select an audio clip first", true);
   };
   document.querySelectorAll(".nav button").forEach(button => button.addEventListener("click", () => nav(button.dataset.page)));
   $("#search").addEventListener("input", event => {
