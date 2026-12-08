@@ -1,3 +1,35 @@
 # GITHUB-AI-STUDIO
 
-GitHub Actions + Kaggle GPU image and video generation pipeline. Setup files are being installed.
+A GitHub-controlled AI creation pipeline with three paths:
+- Still images: SDXL-Turbo text-to-image.
+- Image + text to video: LTX-Video 2B distilled, conditioned on a reference image and a motion prompt.
+- Text to video: LTX-Video 2B distilled, conditioned on a text prompt only.
+
+GitHub Actions manages jobs and downloads artifacts. Inference runs in private Kaggle GPU kernels using the Kaggle CLI. No paid inference endpoint or paid GPU is configured.
+
+## Reference frame
+`assets/reference_frame.jpg.b64` contains the uploaded glossy 3D office-meeting frame, resized to 512×288 for transfer. Image-to-video uses it by default. Replace this file's Base64 text to animate another reference image. This repository is public, so the reference frame is publicly accessible.
+
+## Models
+- Video: [LTX-Video 2B distilled](https://github.com/Lightricks/LTX-Video), using the 0.9.6 distilled checkpoint, FP16 patch, sequential CPU offload, 832×480, 41 source frames, then FFmpeg motion interpolation to 5 seconds at 24 fps.
+- Still images: `stabilityai/sdxl-turbo`, 512×512, 4 steps, FP16. Its Stability AI Community License is non-commercial by default; check the licence before commercial use.
+
+## One required credential
+The workflow uses Kaggle username `ausreyner`. Add your Kaggle API key as the GitHub Actions secret `KAGGLE_KEY`:
+https://github.com/FRFR-FR/GITHUB-AI-STUDIO-/settings/secrets/actions
+
+Create the key in Kaggle Account settings → API → Create New Token. Save the key value only. Do not commit credentials or paste them into chat.
+
+## Run
+1. Open this repository's Actions tab.
+2. Select **Generate with Kaggle** → **Run workflow**.
+3. Choose `image-to-video`, `text-to-video`, `images`, or `all`.
+4. Set a prompt and count, then start the workflow.
+5. Download the generated MP4/JPG from the run's Artifacts section.
+
+The default prompt is tailored to the attached 3D office scene: subtle head turns, nods, hand gestures, weight shifts, breathing and a slow camera push-in, while retaining the characters and room composition.
+
+## Limits
+Kaggle free GPU capacity and account quotas are limited; jobs may queue or fail when no free accelerator is available. A working setup does not guarantee a completed generation. Start with one video, then increase batch sizes gradually. A 100-asset batch will likely need repeated sessions and depends on free quota availability.
+
+Review each model's licence before publishing generated assets.
