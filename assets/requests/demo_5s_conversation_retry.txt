@@ -1,0 +1,1 @@
+Retry one five-second image-conditioned conversation clip after adding the missing six dependency for the Kaggle CLI. Use the same supplied office/mannequin reference frame and the established natural conversation motion prompt. Return one MP4.
