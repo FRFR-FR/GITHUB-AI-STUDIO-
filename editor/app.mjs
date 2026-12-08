@@ -25,7 +25,7 @@ const state = {
 };
 const canvas = $("#previewCanvas");
 const engine = new MediaEngine(canvas, message => setStatus(message));
-const FRAME = 1 / 24;
+const frameDuration = () => 1 / (state.project.settings.fps || 24);
 
 function setStatus(message, error = false) {
   const node = $("#status");
@@ -90,7 +90,7 @@ function scheduleAutosave() {
 async function saveToBrowser(silent = false) {
   state.project.updatedAt = new Date().toISOString();
   if (state.db) {
-    const row = { ...snapshot(), storageKey: "latest" };
+    const row = { ...snapshot(), id: "latest", projectId: state.project.id, storageKey: "latest" };
     await dbRequest("projects", "readwrite", store => store.put(row));
     if (!silent) setStatus("● Project saved in this browser");
   } else {
@@ -450,6 +450,8 @@ async function restoreSavedProject() {
     const project = await dbRequest("projects", "readonly", store => store.get("latest"));
     if (project) {
       state.project = project;
+      state.project.id = project.projectId || uid("project");
+      delete state.project.projectId;
       for (const assetMeta of project.assets || []) {
         const row = await dbRequest("assets", "readonly", store => store.get(assetMeta.id));
         if (row?.blob) {
@@ -530,27 +532,103 @@ function zipStored(files) {
 
 async function downloadProjectPackage() {
   const manifest = snapshot();
-  manifest.assets = (manifest.assets || []).map(asset => ({ ...asset, packagePath: "media/" + asset.id + "_" + asset.name.replace(/[^a-z0-9._-]+/gi, "_") }));
+  manifest.assets = (manifest.assets || []).map(asset => ({ ...asset, mimeType: state.assets.get(asset.id)?.blob?.type || "", packagePath: "media/" + asset.id + "_" + asset.name.replace(/[^a-z0-9._-]+/gi, "_") }));
   const files = [{ name: "project.json", bytes: new TextEncoder().encode(JSON.stringify(manifest, null, 2)) }];
+  let total = files[0].bytes.length;
+  const maxPackageSize = 1024 * 1024 * 1024;
   for (const asset of manifest.assets) {
     const row = state.assets.get(asset.id);
     if (!row?.blob) continue;
-    files.push({ name: asset.packagePath, bytes: new Uint8Array(await row.blob.arrayBuffer()) });
+    if (total + row.blob.size > maxPackageSize) throw new Error("ZIP media package exceeds the current 1 GB safety limit. Export fewer/lower-resolution media files.");
+    const bytes = new Uint8Array(await row.blob.arrayBuffer());
+    files.push({ name: asset.packagePath, bytes });
+    total += bytes.length;
   }
-  const total = files.reduce((sum, f) => sum + f.bytes.length, 0);
   if (total > 0xffffffff) throw new Error("This ZIP package would exceed the non-ZIP64 size limit.");
   downloadBlob(zipStored(files), (manifest.name || "github-editor-project").replace(/[^a-z0-9_-]+/gi, "_") + ".zip");
   setStatus("● Project package exported with " + (files.length - 1) + " media file(s)");
 }
 
+
+async function readStoredZip(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(bytes.buffer);
+  let endOffset = -1;
+  for (let i = Math.max(0, bytes.length - 65557); i <= bytes.length - 22; i++) {
+    if (view.getUint32(i, true) === 0x06054b50) endOffset = i;
+  }
+  if (endOffset < 0) throw new Error("Invalid ZIP: end directory not found");
+  const entryCount = view.getUint16(endOffset + 10, true);
+  let offset = view.getUint32(endOffset + 16, true);
+  const decoder = new TextDecoder();
+  const entries = new Map();
+  for (let i = 0; i < entryCount; i++) {
+    if (view.getUint32(offset, true) !== 0x02014b50) throw new Error("Invalid ZIP central directory");
+    const method = view.getUint16(offset + 10, true);
+    const compressedSize = view.getUint32(offset + 20, true);
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    const localOffset = view.getUint32(offset + 42, true);
+    const name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
+    if (method !== 0) throw new Error("This prototype imports only uncompressed ZIP packages it created.");
+    if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error("Invalid ZIP local file header");
+    const localNameLength = view.getUint16(localOffset + 26, true);
+    const localExtraLength = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    entries.set(name, bytes.slice(dataStart, dataStart + compressedSize));
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
+}
+
 async function importProjectManifest(file) {
-  const parsed = JSON.parse(await file.text());
+  let parsed;
+  const bundledMedia = new Map();
+  if (file.name.toLowerCase().endsWith(".zip")) {
+    const entries = await readStoredZip(file);
+    const projectEntry = entries.get("project.json");
+    if (!projectEntry) throw new Error("ZIP package has no project.json");
+    parsed = JSON.parse(new TextDecoder().decode(projectEntry));
+    for (const asset of parsed.assets || []) {
+      const bytes = asset.packagePath ? entries.get(asset.packagePath) : null;
+      if (!bytes) continue;
+      const blob = new Blob([bytes], { type: asset.mimeType || "" });
+      bundledMedia.set(asset.id, new File([blob], asset.name || "media", { type: blob.type }));
+    }
+  } else {
+    parsed = JSON.parse(await file.text());
+  }
   const errors = validateProject(parsed);
   if (errors.length) throw new Error(errors.join("; "));
+  engine.stop();
+  engine.dispose();
+  state.assets.clear();
+  $("#assets").querySelectorAll("[data-assetid]").forEach(node => node.remove());
   state.project = parsed;
   state.selected = null;
   state.playhead = 0;
-  setStatus("Project opened. Imported media may need relinking.");
+  for (const assetMeta of state.project.assets || []) {
+    const bundled = bundledMedia.get(assetMeta.id);
+    let media = null;
+    if (bundled) {
+      media = engine.addFile(assetMeta.id, bundled);
+      await media.loadPromise;
+      if (state.db) await dbRequest("assets", "readwrite", store => store.put({ id: assetMeta.id, name: bundled.name, type: media.type, duration: media.duration, blob: bundled }));
+    } else if (state.db) {
+      const row = await dbRequest("assets", "readonly", store => store.get(assetMeta.id));
+      if (row?.blob) {
+        media = engine.restoreAsset(assetMeta.id, row);
+        await media.loadPromise;
+      }
+    }
+    if (media) {
+      state.assets.set(assetMeta.id, media);
+      addAssetCard(media);
+    }
+  }
+  const missing = (state.project.assets || []).filter(asset => !state.assets.has(asset.id)).length;
+  setStatus(missing ? "Project opened · " + missing + " media file(s) need relinking" : "● Project and media package opened");
   renderTimeline(); renderInspector(); drawPreview(); scheduleAutosave();
 }
 
@@ -714,11 +792,12 @@ function setupEvents() {
   };
   $("#export").onclick = () => nav("deliver");
   $("#renderWebm").onclick = exportMaster;
+  $("#renderFps").onchange = event => { state.project.settings.fps = Number(event.target.value); renderTimeline(); drawPreview(); scheduleAutosave(); };
   $("#play").onclick = togglePlayback;
   $("#start").onclick = () => seek(0);
   $("#end").onclick = () => seek(projectDuration(state.project));
-  $("#back").onclick = () => seek(state.playhead - FRAME);
-  $("#forward").onclick = () => seek(state.playhead + FRAME);
+  $("#back").onclick = () => seek(state.playhead - frameDuration());
+  $("#forward").onclick = () => seek(state.playhead + frameDuration());
   $("#split").onclick = splitSelected;
   $("#delete").onclick = () => deleteSelected(false);
   $("#rippleDelete").onclick = () => deleteSelected(true);
