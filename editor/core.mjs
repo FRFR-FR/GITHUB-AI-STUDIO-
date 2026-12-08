@@ -174,7 +174,10 @@ export function interpolateKeyframes(clip, property, localTime) {
     const a = frames[i], b = frames[i + 1];
     if (localTime >= a.time && localTime <= b.time) {
       if (a.interpolation === "hold") return a[property];
-      const t = (localTime - a.time) / (b.time - a.time);
+      let t = (localTime - a.time) / (b.time - a.time);
+      if (a.interpolation === "ease-in") t = t * t;
+      else if (a.interpolation === "ease-out") t = 1 - (1 - t) * (1 - t);
+      else if (a.interpolation === "ease-in-out" || a.interpolation === "smoothstep" || a.interpolation === "bezier") t = t * t * (3 - 2 * t);
       return a[property] + (b[property] - a[property]) * t;
     }
   }
