@@ -64,7 +64,7 @@ export class MediaEngine {
   async ensureAudioContext() {
     const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextCtor) throw new Error("Web Audio is not supported in this browser");
-    if (!this.audioContext) this.audioContext = new AudioContextCtor();
+    if (!this.audioContext || this.audioContext.state === "closed") this.audioContext = new AudioContextCtor();
     if (this.audioContext.state !== "running") await this.audioContext.resume();
     return this.audioContext;
   }
@@ -262,10 +262,12 @@ export class MediaEngine {
     await this._scheduleAudio(project, fromTime, ctx.destination, ctx.currentTime + 0.06);
   }
 
-  async _scheduleAudio(project, fromTime, destination, baseTime) {
+  async _scheduleAudio(project, fromTime, destination, requestedBaseTime) {
     this.stopAudioNodes();
     const ctx = await this.ensureAudioContext();
-    const jobs = project.clips.filter(c => ["audio"].includes(c.kind) && c.assetId && !project.tracks.find(t => t.id === c.trackId)?.muted);
+    const jobs = project.clips.filter(clip => clip.kind === "audio" && clip.assetId &&
+      !clip.mute && !project.tracks.find(track => track.id === clip.trackId)?.muted);
+    const prepared = [];
     for (const clip of jobs) {
       const asset = this.assets.get(clip.assetId);
       if (!asset) continue;
@@ -273,32 +275,44 @@ export class MediaEngine {
         const buffer = await this.decodeAudio(asset);
         const elapsed = Math.max(0, fromTime - clip.start);
         if (elapsed >= clip.duration) continue;
-        const sourceOffset = Math.max(0, (clip.sourceIn || 0) + elapsed * (clip.speed || 1));
-        const remaining = Math.min(clip.duration - elapsed, (buffer.duration - sourceOffset) / (clip.speed || 1));
-        if (remaining <= 0) continue;
-        const source = ctx.createBufferSource();
-        const gain = ctx.createGain();
-        const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-        source.buffer = buffer;
-        source.playbackRate.value = clamp(Number(clip.speed || 1), 0.25, 4);
-        const targetGain = clip.mute ? 0 : dbToGain(Number(clip.gain || 0));
-        const fadeIn = Math.max(0, Number(clip.fadeIn || 0));
-        const fadeOut = Math.max(0, Number(clip.fadeOut || 0));
-        gain.gain.setValueAtTime(fadeIn ? 0 : targetGain, when);
-        if (fadeIn) gain.gain.linearRampToValueAtTime(targetGain, when + Math.min(fadeIn, remaining));
-        if (fadeOut && remaining > fadeOut) {
-          gain.gain.setValueAtTime(targetGain, when + remaining - fadeOut);
-          gain.gain.linearRampToValueAtTime(0, when + remaining);
-        }
-        source.connect(gain);
-        if (pan) { pan.pan.value = clamp(Number(clip.pan || 0) / 100, -1, 1); gain.connect(pan); pan.connect(destination); }
-        else gain.connect(destination);
-        const when = baseTime + Math.max(0, clip.start - fromTime);
-        source.start(when, sourceOffset, remaining);
-        this.audioNodes.push(source);
+        const speed = clamp(Number(clip.speed || 1), 0.25, 4);
+        const offset = Math.max(0, (clip.sourceIn || 0) + elapsed * speed);
+        const remaining = Math.min(clip.duration - elapsed, (buffer.duration - offset) / speed);
+        if (remaining > 0) prepared.push({ clip, buffer, elapsed, offset, remaining, speed });
       } catch (error) {
         this.onStatus("Audio preview skipped: " + error.message);
       }
+    }
+    const baseTime = Math.max(requestedBaseTime, ctx.currentTime + 0.04);
+    for (const item of prepared) {
+      const { clip, buffer, elapsed, offset, remaining, speed } = item;
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      const when = baseTime + Math.max(0, clip.start - fromTime);
+      const targetGain = dbToGain(Number(clip.gain || 0));
+      const fadeIn = Math.max(0, Number(clip.fadeIn || 0));
+      const fadeOut = Math.max(0, Number(clip.fadeOut || 0));
+      source.buffer = buffer;
+      source.playbackRate.value = speed;
+      if (fadeIn > elapsed) {
+        gain.gain.setValueAtTime(0, when);
+        gain.gain.linearRampToValueAtTime(targetGain, when + Math.min(fadeIn - elapsed, remaining));
+      } else {
+        gain.gain.setValueAtTime(targetGain, when);
+      }
+      if (fadeOut > 0) {
+        const fadeStart = Math.max(0, remaining - fadeOut);
+        gain.gain.setValueAtTime(targetGain, when + fadeStart);
+        gain.gain.linearRampToValueAtTime(0, when + remaining);
+      }
+      source.connect(gain);
+      if (pan) {
+        pan.pan.value = clamp(Number(clip.pan || 0) / 100, -1, 1);
+        gain.connect(pan); pan.connect(destination);
+      } else gain.connect(destination);
+      source.start(when, offset, remaining);
+      this.audioNodes.push(source);
     }
   }
 
@@ -319,31 +333,18 @@ export class MediaEngine {
     const stream = this.canvas.captureStream(fps);
     const ctx = await this.ensureAudioContext();
     const audioDestination = ctx.createMediaStreamDestination();
-    const jobs = project.clips.filter(c => c.kind === "audio" && c.assetId && !c.mute && !project.tracks.find(t => t.id === c.trackId)?.muted);
-    const sources = [];
-    for (const clip of jobs) {
+    const audioClips = project.clips.filter(clip => clip.kind === "audio" && clip.assetId &&
+      !clip.mute && !project.tracks.find(track => track.id === clip.trackId)?.muted);
+    const prepared = [];
+    for (const clip of audioClips) {
       const asset = this.assets.get(clip.assetId);
       if (!asset) continue;
       try {
         const buffer = await this.decodeAudio(asset);
-        const source = ctx.createBufferSource();
-        const gain = ctx.createGain();
-        const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-        source.buffer = buffer;
-        source.playbackRate.value = clamp(Number(clip.speed || 1), 0.25, 4);
-        const targetGain = dbToGain(Number(clip.gain || 0));
-        const fadeIn = Math.max(0, Number(clip.fadeIn || 0));
-        const fadeOut = Math.max(0, Number(clip.fadeOut || 0));
-        gain.gain.setValueAtTime(fadeIn ? 0 : targetGain, base + clip.start);
-        if (fadeIn) gain.gain.linearRampToValueAtTime(targetGain, base + clip.start + Math.min(fadeIn, playable));
-        if (fadeOut && playable > fadeOut) {
-          gain.gain.setValueAtTime(targetGain, base + clip.start + playable - fadeOut);
-          gain.gain.linearRampToValueAtTime(0, base + clip.start + playable);
-        }
-        source.connect(gain);
-        if (pan) { pan.pan.value = clamp(Number(clip.pan || 0) / 100, -1, 1); gain.connect(pan); pan.connect(audioDestination); }
-        else gain.connect(audioDestination);
-        sources.push({ source, clip });
+        const offset = Math.max(0, Number(clip.sourceIn || 0));
+        const speed = clamp(Number(clip.speed || 1), 0.25, 4);
+        const playable = Math.min(clip.duration, (buffer.duration - offset) / speed);
+        if (playable > 0) prepared.push({ clip, buffer, offset, speed, playable, asset });
       } catch (error) {
         this.onStatus("Could not include " + asset.name + " in export: " + error.message);
       }
@@ -351,6 +352,34 @@ export class MediaEngine {
     for (const track of audioDestination.stream.getAudioTracks()) stream.addTrack(track);
     const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
     if (!mimeType) throw new Error("No supported WebM MediaRecorder codec was found");
+
+    const base = ctx.currentTime + 0.2;
+    const sources = [];
+    for (const item of prepared) {
+      const { clip, buffer, offset, speed, playable } = item;
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      const when = base + clip.start;
+      const targetGain = dbToGain(Number(clip.gain || 0));
+      const fadeIn = Math.max(0, Number(clip.fadeIn || 0));
+      const fadeOut = Math.max(0, Number(clip.fadeOut || 0));
+      source.buffer = buffer;
+      source.playbackRate.value = speed;
+      gain.gain.setValueAtTime(fadeIn ? 0 : targetGain, when);
+      if (fadeIn) gain.gain.linearRampToValueAtTime(targetGain, when + Math.min(fadeIn, playable));
+      if (fadeOut > 0) {
+        const fadeStart = Math.max(0, playable - fadeOut);
+        gain.gain.setValueAtTime(targetGain, when + fadeStart);
+        gain.gain.linearRampToValueAtTime(0, when + playable);
+      }
+      source.connect(gain);
+      if (pan) {
+        pan.pan.value = clamp(Number(clip.pan || 0) / 100, -1, 1);
+        gain.connect(pan); pan.connect(audioDestination);
+      } else gain.connect(audioDestination);
+      sources.push(source);
+    }
     const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 });
     const chunks = [];
     const stopped = new Promise((resolve, reject) => {
@@ -358,35 +387,37 @@ export class MediaEngine {
       recorder.onerror = event => reject(event.error || new Error("Media recording failed"));
       recorder.onstop = resolve;
     });
-    const base = ctx.currentTime + 0.15;
-    recorder.start(1000);
-    for (const { source, clip } of sources) {
-      const offset = Math.max(0, clip.sourceIn || 0);
-      const playable = Math.min(clip.duration, (source.buffer.duration - offset) / (clip.speed || 1));
-      if (playable > 0) {
-        try { source.start(base + clip.start, offset, playable); } catch (error) { this.onStatus("Audio segment not scheduled: " + error.message); }
-      }
-    }
     this.playing = true;
-    const startedAt = performance.now();
-    await new Promise(resolve => {
-      const frame = () => {
-        const t = (performance.now() - startedAt) / 1000;
-        const current = Math.min(duration, t);
-        this.render(project, current, true);
-        onProgress(current / duration);
-        if (current >= duration) resolve();
-        else requestAnimationFrame(frame);
-      };
-      requestAnimationFrame(frame);
-    });
-    this.render(project, duration, false);
-    this.playing = false;
-    recorder.stop();
-    await stopped;
-    this.stopAudioNodes();
-    for (const source of sources) { try { source.source.disconnect(); } catch {} }
-    for (const track of stream.getTracks()) track.stop();
+    recorder.start(1000);
+    for (let i = 0; i < prepared.length; i++) {
+      const { clip, buffer, offset, speed, playable } = prepared[i];
+      try { sources[i].start(base + clip.start, offset, playable); }
+      catch (error) { this.onStatus("Audio segment not scheduled: " + error.message); }
+    }
+    try {
+      const startedAt = performance.now();
+      await new Promise(resolve => {
+        const frame = () => {
+          const t = (performance.now() - startedAt) / 1000;
+          const current = Math.min(duration, t);
+          this.render(project, current, true);
+          onProgress(current / duration);
+          if (current >= duration) resolve();
+          else requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      });
+    } finally {
+      this.render(project, duration, false);
+      this.playing = false;
+      if (recorder.state !== "inactive") recorder.stop();
+      await stopped;
+      for (const source of sources) {
+        try { source.stop(); } catch {}
+        try { source.disconnect(); } catch {}
+      }
+      for (const track of stream.getTracks()) track.stop();
+    }
     return new Blob(chunks, { type: mimeType });
   }
 
