@@ -1,0 +1,371 @@
+import { activeClips, interpolateKeyframes, projectDuration } from "./core.mjs";
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dbToGain = db => Math.pow(10, db / 20);
+
+export class MediaEngine {
+  constructor(canvas, onStatus = () => {}) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d", { alpha: false });
+    this.onStatus = onStatus;
+    this.assets = new Map();
+    this.audioContext = null;
+    this.audioNodes = [];
+    this.playing = false;
+    this.lastTime = -1;
+  }
+
+  addFile(id, file) {
+    const type = file.type.startsWith("video/") ? "video" : file.type.startsWith("audio/") ? "audio" : "image";
+    const url = URL.createObjectURL(file);
+    const item = { id, name: file.name, type, blob: file, url, duration: 0, element: null, buffer: null, loadPromise: null };
+    if (type === "video") {
+      const element = document.createElement("video");
+      element.src = url; element.preload = "auto"; element.muted = true; element.playsInline = true;
+      item.element = element;
+      item.loadPromise = new Promise(resolve => {
+        element.addEventListener("loadedmetadata", () => { item.duration = Number.isFinite(element.duration) ? element.duration : 0; resolve(item); }, { once: true });
+        element.addEventListener("error", () => resolve(item), { once: true });
+      });
+      element.load();
+    } else if (type === "image") {
+      const image = new Image();
+      item.element = image;
+      item.loadPromise = new Promise(resolve => {
+        image.onload = () => { item.duration = 0; resolve(item); };
+        image.onerror = () => resolve(item);
+      });
+      image.src = url;
+    } else {
+      item.duration = 0;
+      item.element = null;
+    }
+    this.assets.set(id, item);
+    return item;
+  }
+
+  restoreAsset(id, row) {
+    if (!row || !row.blob) return null;
+    return this.addFile(id, row.blob);
+  }
+
+  getAsset(id) { return this.assets.get(id) || null; }
+
+  async ensureAudioContext() {
+    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextCtor) throw new Error("Web Audio is not supported in this browser");
+    if (!this.audioContext) this.audioContext = new AudioContextCtor();
+    if (this.audioContext.state !== "running") await this.audioContext.resume();
+    return this.audioContext;
+  }
+
+  async decodeAudio(asset) {
+    if (asset.buffer) return asset.buffer;
+    if (asset.decodePromise) return asset.decodePromise;
+    const ctx = await this.ensureAudioContext();
+    asset.decodePromise = asset.blob.arrayBuffer().then(data => ctx.decodeAudioData(data.slice(0))).then(buffer => {
+      asset.buffer = buffer;
+      if (!asset.duration) asset.duration = buffer.duration;
+      return buffer;
+    }).catch(error => {
+      asset.decodePromise = null;
+      throw new Error("Could not decode audio from " + asset.name + ": " + error.message);
+    });
+    return asset.decodePromise;
+  }
+
+  _clipValue(clip, property, localTime) {
+    return interpolateKeyframes(clip, property, localTime);
+  }
+
+  _drawMedia(ctx, image, width, height, fit = "cover") {
+    const iw = image.videoWidth || image.naturalWidth || image.width;
+    const ih = image.videoHeight || image.naturalHeight || image.height;
+    if (!iw || !ih) return;
+    const scale = fit === "contain" ? Math.min(width / iw, height / ih) : Math.max(width / iw, height / ih);
+    const dw = iw * scale, dh = ih * scale;
+    ctx.drawImage(image, -dw / 2, -dh / 2, dw, dh);
+  }
+
+  _filterFor(clip) {
+    const filters = [];
+    const grade = clip.grade || {};
+    const exposure = Number(grade.exposure || 0);
+    const contrast = Number(grade.contrast || 100);
+    const saturation = Number(grade.saturation || 100);
+    const temperature = Number(grade.temperature || 0);
+    filters.push("brightness(" + Math.pow(2, exposure) + ")");
+    filters.push("contrast(" + contrast + "%)");
+    filters.push("saturate(" + saturation + "%)");
+    if (temperature) filters.push("sepia(" + Math.abs(temperature) / 250 + ")");
+    for (const fx of clip.effects || []) {
+      if (fx.enabled === false) continue;
+      if (fx.type === "blur") filters.push("blur(" + clamp(Number(fx.amount || 4), 0, 40) + "px)");
+      if (fx.type === "grayscale") filters.push("grayscale(" + clamp(Number(fx.amount || 100), 0, 100) + "%)");
+      if (fx.type === "sepia") filters.push("sepia(" + clamp(Number(fx.amount || 100), 0, 100) + "%)");
+      if (fx.type === "hue") filters.push("hue-rotate(" + Number(fx.amount || 0) + "deg)");
+    }
+    return filters.join(" ");
+  }
+
+  _drawText(ctx, clip, width, height) {
+    const text = String(clip.text || clip.name || "Title");
+    const size = clamp(Number(clip.fontSize || 64), 10, 240);
+    const font = clip.fontFamily || "Arial";
+    ctx.font = (clip.fontWeight || "700") + " " + size + "px " + JSON.stringify(font);
+    ctx.textAlign = clip.textAlign || "center";
+    ctx.textBaseline = "middle";
+    const maxWidth = width * 0.84;
+    const words = text.split(/\s+/);
+    const lines = [];
+    let line = "";
+    for (const word of words) {
+      const test = line ? line + " " + word : word;
+      if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = word; }
+      else line = test;
+    }
+    if (line) lines.push(line);
+    const lineHeight = size * 1.2;
+    const x = clip.textAlign === "left" ? -maxWidth / 2 : clip.textAlign === "right" ? maxWidth / 2 : 0;
+    const y = -((lines.length - 1) * lineHeight) / 2;
+    if (clip.backgroundColor && clip.backgroundColor !== "transparent") {
+      ctx.fillStyle = clip.backgroundColor;
+      ctx.fillRect(-maxWidth / 2 - 20, y - lineHeight / 2 - 12, maxWidth + 40, lines.length * lineHeight + 24);
+    }
+    ctx.lineWidth = Math.max(1, size / 18);
+    ctx.strokeStyle = clip.strokeColor || "rgba(0,0,0,.5)";
+    ctx.fillStyle = clip.color || "#ffffff";
+    lines.forEach((part, i) => {
+      ctx.strokeText(part, x, y + i * lineHeight, maxWidth);
+      ctx.fillText(part, x, y + i * lineHeight, maxWidth);
+    });
+  }
+
+  render(project, time, playing = false) {
+    const ctx = this.ctx;
+    const width = this.canvas.width, height = this.canvas.height;
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.filter = "none";
+    ctx.fillStyle = project.settings.background || "#090d13";
+    ctx.fillRect(0, 0, width, height);
+
+    const videoClips = activeClips(project, time, ["video", "image", "text", "generator", "shape"]);
+    const activeVideoIds = new Set();
+    for (const clip of videoClips) {
+      const track = project.tracks.find(t => t.id === clip.trackId);
+      const local = time - clip.start;
+      const sourceTime = (clip.sourceIn || 0) + local * (clip.speed || 1);
+      const asset = this.assets.get(clip.assetId);
+      if (clip.kind === "video" && asset?.element) {
+        const video = asset.element;
+        activeVideoIds.add(asset.id);
+        if (playing) {
+          if (Math.abs(video.currentTime - sourceTime) > 0.8 && !video.seeking) {
+            try { video.currentTime = clamp(sourceTime, 0, Math.max(0, video.duration - 0.04)); } catch {}
+          }
+          video.playbackRate = clamp(Number(clip.speed || 1), 0.25, 4);
+          if (video.paused) video.play().catch(() => {});
+        } else {
+          video.pause();
+          if (!video.seeking && Math.abs(video.currentTime - sourceTime) > 0.04 && Number.isFinite(video.duration)) {
+            try { video.currentTime = clamp(sourceTime, 0, Math.max(0, video.duration - 0.04)); } catch {}
+          }
+        }
+      }
+      if (!clip.assetId && clip.kind === "video") continue;
+      const opacity = clamp(Number(this._clipValue(clip, "opacity", local) ?? 100), 0, 100) / 100;
+      const scale = clamp(Number(this._clipValue(clip, "scale", local) ?? 100), 1, 1000) / 100;
+      const rotation = Number(this._clipValue(clip, "rotation", local) ?? 0) * Math.PI / 180;
+      const x = Number(this._clipValue(clip, "x", local) ?? 0);
+      const y = Number(this._clipValue(clip, "y", local) ?? 0);
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.globalCompositeOperation = clip.blendMode || "source-over";
+      ctx.filter = this._filterFor(clip);
+      ctx.translate(width / 2 + x, height / 2 + y);
+      ctx.rotate(rotation);
+      ctx.scale(scale, scale);
+      if (clip.kind === "text") {
+        this._drawText(ctx, clip, width, height);
+      } else if (clip.kind === "generator" || clip.kind === "shape") {
+        const gradient = ctx.createLinearGradient(-width / 2, -height / 2, width / 2, height / 2);
+        gradient.addColorStop(0, clip.colorA || "#26384c");
+        gradient.addColorStop(1, clip.colorB || "#bd7950");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(-width / 2, -height / 2, width, height);
+        if (clip.text) this._drawText(ctx, clip, width, height);
+      } else if (asset?.element && (asset.type === "image" || asset.type === "video")) {
+        const el = asset.element;
+        const ready = asset.type === "image" ? el.complete && el.naturalWidth : el.readyState >= 2;
+        if (ready) this._drawMedia(ctx, el, width, height, clip.fit || "cover");
+        else this._drawMissing(ctx, width, height, "Decoding " + asset.name);
+      } else {
+        this._drawMissing(ctx, width, height, clip.name || "Missing media");
+      }
+      ctx.restore();
+      if (track?.hidden) continue;
+    }
+    for (const [id, asset] of this.assets) {
+      if (asset.type === "video" && !activeVideoIds.has(id) && !asset.element.paused) asset.element.pause();
+    }
+    if (!videoClips.length) this._drawEmpty(ctx, width, height);
+    ctx.restore();
+    this.lastTime = time;
+  }
+
+  _drawMissing(ctx, width, height, label) {
+    ctx.fillStyle = "#192331";
+    ctx.fillRect(-width / 2, -height / 2, width, height);
+    ctx.fillStyle = "#e9edf4";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "28px Arial";
+    ctx.fillText(label, 0, 0, width * 0.8);
+  }
+
+  _drawEmpty(ctx, width, height) {
+    ctx.save();
+    ctx.fillStyle = "#111b28";
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = "#e8edf5";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "700 34px Arial";
+    ctx.fillText("GITHUB EDITOR", width / 2, height / 2 - 24);
+    ctx.font = "18px Arial";
+    ctx.fillStyle = "#aab7c8";
+    ctx.fillText("Import footage or add a title to begin", width / 2, height / 2 + 24);
+    ctx.restore();
+  }
+
+  async startPlayback(project, fromTime = 0) {
+    this.playing = true;
+    const ctx = await this.ensureAudioContext();
+    await this._scheduleAudio(project, fromTime, ctx.destination, ctx.currentTime + 0.06);
+  }
+
+  async _scheduleAudio(project, fromTime, destination, baseTime) {
+    this.stopAudioNodes();
+    const ctx = await this.ensureAudioContext();
+    const jobs = project.clips.filter(c => ["audio"].includes(c.kind) && c.assetId && !project.tracks.find(t => t.id === c.trackId)?.muted);
+    for (const clip of jobs) {
+      const asset = this.assets.get(clip.assetId);
+      if (!asset) continue;
+      try {
+        const buffer = await this.decodeAudio(asset);
+        const elapsed = Math.max(0, fromTime - clip.start);
+        if (elapsed >= clip.duration) continue;
+        const sourceOffset = Math.max(0, (clip.sourceIn || 0) + elapsed * (clip.speed || 1));
+        const remaining = Math.min(clip.duration - elapsed, (buffer.duration - sourceOffset) / (clip.speed || 1));
+        if (remaining <= 0) continue;
+        const source = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+        source.buffer = buffer;
+        source.playbackRate.value = clamp(Number(clip.speed || 1), 0.25, 4);
+        gain.gain.value = clip.mute ? 0 : dbToGain(Number(clip.gain || 0));
+        source.connect(gain);
+        if (pan) { pan.pan.value = clamp(Number(clip.pan || 0) / 100, -1, 1); gain.connect(pan); pan.connect(destination); }
+        else gain.connect(destination);
+        const when = baseTime + Math.max(0, clip.start - fromTime);
+        source.start(when, sourceOffset, remaining);
+        this.audioNodes.push(source);
+      } catch (error) {
+        this.onStatus("Audio preview skipped: " + error.message);
+      }
+    }
+  }
+
+  stopAudioNodes() {
+    for (const node of this.audioNodes) {
+      try { node.stop(); } catch {}
+      try { node.disconnect(); } catch {}
+    }
+    this.audioNodes = [];
+  }
+
+  async exportWebM(project, onProgress = () => {}) {
+    if (!("MediaRecorder" in window) || !this.canvas.captureStream) {
+      throw new Error("This browser cannot record a canvas stream. Try a recent desktop Chrome or Edge.");
+    }
+    const duration = projectDuration(project);
+    const fps = project.settings.fps || 24;
+    const stream = this.canvas.captureStream(fps);
+    const ctx = await this.ensureAudioContext();
+    const audioDestination = ctx.createMediaStreamDestination();
+    const jobs = project.clips.filter(c => c.kind === "audio" && c.assetId && !c.mute && !project.tracks.find(t => t.id === c.trackId)?.muted);
+    const sources = [];
+    for (const clip of jobs) {
+      const asset = this.assets.get(clip.assetId);
+      if (!asset) continue;
+      try {
+        const buffer = await this.decodeAudio(asset);
+        const source = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+        source.buffer = buffer;
+        source.playbackRate.value = clamp(Number(clip.speed || 1), 0.25, 4);
+        gain.gain.value = dbToGain(Number(clip.gain || 0));
+        source.connect(gain);
+        if (pan) { pan.pan.value = clamp(Number(clip.pan || 0) / 100, -1, 1); gain.connect(pan); pan.connect(audioDestination); }
+        else gain.connect(audioDestination);
+        sources.push({ source, clip });
+      } catch (error) {
+        this.onStatus("Could not include " + asset.name + " in export: " + error.message);
+      }
+    }
+    for (const track of audioDestination.stream.getAudioTracks()) stream.addTrack(track);
+    const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) throw new Error("No supported WebM MediaRecorder codec was found");
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 });
+    const chunks = [];
+    const stopped = new Promise((resolve, reject) => {
+      recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+      recorder.onerror = event => reject(event.error || new Error("Media recording failed"));
+      recorder.onstop = resolve;
+    });
+    const base = ctx.currentTime + 0.15;
+    recorder.start(1000);
+    for (const { source, clip } of sources) {
+      const offset = Math.max(0, clip.sourceIn || 0);
+      const playable = Math.min(clip.duration, (source.buffer.duration - offset) / (clip.speed || 1));
+      if (playable > 0) {
+        try { source.start(base + clip.start, offset, playable); } catch (error) { this.onStatus("Audio segment not scheduled: " + error.message); }
+      }
+    }
+    this.playing = true;
+    const startedAt = performance.now();
+    await new Promise(resolve => {
+      const frame = () => {
+        const t = (performance.now() - startedAt) / 1000;
+        const current = Math.min(duration, t);
+        this.render(project, current, true);
+        onProgress(current / duration);
+        if (current >= duration) resolve();
+        else requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    this.render(project, duration, false);
+    this.playing = false;
+    recorder.stop();
+    await stopped;
+    this.stopAudioNodes();
+    for (const source of sources) { try { source.source.disconnect(); } catch {} }
+    for (const track of stream.getTracks()) track.stop();
+    return new Blob(chunks, { type: mimeType });
+  }
+
+  stop() {
+    this.playing = false;
+    this.stopAudioNodes();
+    for (const asset of this.assets.values()) if (asset.type === "video" && asset.element) asset.element.pause();
+  }
+
+  dispose() {
+    this.stop();
+    for (const asset of this.assets.values()) URL.revokeObjectURL(asset.url);
+    this.assets.clear();
+    if (this.audioContext && this.audioContext.state !== "closed") this.audioContext.close().catch(() => {});
+  }
+}
