@@ -13,6 +13,8 @@ export class SceneEngine {
     this.onDirty = onDirty;
     this.THREE = null;
     this.renderer = null;
+    this.programRenderer = null;
+    this.programCanvas = null;
     this.scene = null;
     this.editorCamera = null;
     this.orbit = null;
@@ -70,6 +72,16 @@ export class SceneEngine {
       this.renderer.toneMappingExposure = 1;
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color("#101820");
+      this.programCanvas = document.createElement("canvas");
+      this.programCanvas.width = 1280;
+      this.programCanvas.height = 720;
+      this.programRenderer = new THREE.WebGLRenderer({ canvas: this.programCanvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+      this.programRenderer.setPixelRatio(1);
+      this.programRenderer.setSize(1280, 720, false);
+      this.programRenderer.shadowMap.enabled = true;
+      this.programRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.programRenderer.outputColorSpace = THREE.SRGBColorSpace;
+      this.programRenderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.editorCamera = new THREE.PerspectiveCamera(42, 16 / 9, 0.05, 2000);
       this.editorCamera.position.set(8, 6, 10);
       this.editorCamera.lookAt(0, 1, 0);
@@ -470,8 +482,10 @@ export class SceneEngine {
   renderAt(project, time = 0) {
     if (!this.initialized || !project) return;
     ensureDirector(project);
-    if (this.objectViews.size === 0 && project.director.worlds.some(world => world.objects.length)) this.rebuild(project);
-    else this.syncWorldData(project);
+    if (!this.project || this.project !== project || this.worldRoots.size !== project.director.worlds.length ||
+      (this.objectViews.size === 0 && project.director.worlds.some(world => world.objects.length))) {
+      this.setProject(project, { rebuild: true });
+    }
     const shot = this.findShotAt(project, time);
     const worldId = shot?.worldId || project.director.activeWorldId || project.director.worlds[0]?.id;
     const world = project.director.worlds.find(item => item.id === worldId) || project.director.worlds[0];
@@ -507,6 +521,7 @@ export class SceneEngine {
     if (!this.renderer || !this.scene) return;
     if (this.orbit && this.viewMode === "free") this.orbit.update();
     this.renderer.render(this.scene, this.viewMode === "free" ? this.editorCamera : (this.activeCamera || this.editorCamera));
+    if (this.programRenderer) this.programRenderer.render(this.scene, this.activeCamera || this.editorCamera);
   }
 
   selectObject(objectId, jointName = null) {
@@ -676,6 +691,8 @@ export class SceneEngine {
     return { object: objectData, file };
   }
 
+  getProgramCanvas() { return this.programCanvas; }
+
   async exportWorld(project, worldId) {
     const world = project.director.worlds.find(item => item.id === worldId);
     const root = this.worldRoots.get(worldId);
@@ -683,6 +700,29 @@ export class SceneEngine {
     const exporter = new this.GLTFExporter();
     const result = await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true });
     return new Blob([result], { type: "model/gltf-binary" });
+  }
+
+  async restoreModel(project, assetId, file) {
+    if (!this.initialized) throw new Error("3D engine is not ready");
+    const world = project.director.worlds.find(item => item.objects.some(object => object.id === assetId));
+    const objectData = world?.objects.find(object => object.id === assetId);
+    if (!world || !objectData) throw new Error("Model entry is not present in the project");
+    const data = await file.arrayBuffer();
+    const loader = new this.GLTFLoader();
+    const gltf = await new Promise((resolve, reject) => loader.parse(data, "", resolve, reject));
+    const view = this.objectViews.get(assetId) || this.buildObject(world, objectData, this.worldRoots.get(world.id));
+    view.object.clear();
+    view.object.add(gltf.scene);
+    gltf.scene.traverse(node => {
+      if (node.isMesh) {
+        node.castShadow = true;
+        node.receiveShadow = true;
+        node.userData.sceneObjectId = assetId;
+      }
+    });
+    this.modelFiles.set(assetId, view.object);
+    this.render();
+    return objectData;
   }
 
   exportJSON(project) {
@@ -702,6 +742,7 @@ export class SceneEngine {
     this.orbit?.dispose();
     this.transform?.dispose();
     this.renderer?.dispose();
+    this.programRenderer?.dispose();
     this.worldRoots.clear();
     this.objectViews.clear();
     this.initialized = false;
