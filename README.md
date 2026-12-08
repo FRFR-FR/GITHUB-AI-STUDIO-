@@ -29,6 +29,16 @@ Create the key in Kaggle Account settings → API → Create New Token. Save the
 
 The default prompt is tailored to the attached 3D office scene: subtle head turns, nods, hand gestures, weight shifts, breathing and a slow camera push-in, while retaining the characters and room composition.
 
+## Unified editing application
+
+The editor is being added as a separate module; the existing AI generation workflow is preserved.
+
+- [Open the editor prototype](editor/index.html)
+- [Editor implementation guide and staged product specification](docs/EDITOR_ARCHITECTURE.md)
+- [Editor prototype usage and limitations](editor/README.md)
+
+The current editor is an interaction prototype, not yet a finished professional NLE. It supports a mock multi-track timeline, local media import, clip movement/trimming/splitting/deletion, Director-mode shot placeholders and project JSON download. It does not yet render final MP4/ProRes/DNx media or implement the full native playback, compositing, grading, audio, 3D, multicam, plugin, collaboration and AI engine.
+
 ## Limits
 Kaggle free GPU capacity and account quotas are limited; jobs may queue or fail when no free accelerator is available. A working setup does not guarantee a completed generation. Start with one video, then increase batch sizes gradually. A 100-asset batch will likely need repeated sessions and depends on free quota availability.
 
