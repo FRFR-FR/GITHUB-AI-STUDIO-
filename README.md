@@ -12,7 +12,7 @@ GitHub Actions manages jobs and downloads artifacts. Inference runs in private K
 
 ## Models
 - Video: [LTX-Video 2B distilled](https://github.com/Lightricks/LTX-Video), using the 0.9.6 distilled checkpoint, FP16 patch, sequential CPU offload, 832×480, 41 source frames, then FFmpeg motion interpolation to 5 seconds at 24 fps.
-- Still images: `stabilityai/sdxl-turbo`, 512×512, 4 steps, FP16. Its Stability AI Community License is non-commercial by default; check the licence before commercial use.
+- Still images: `stabilityai/sdxl-turbo`, 512×512, 4 steps, FP16. Stability AI lists SDXL Turbo under its free Community License for creators and organisations below USD $1M annual revenue; above that threshold, an Enterprise License may be required. See [Stability AI licensing](https://stability.ai/license).
 
 ## One required credential
 The workflow uses Kaggle username `ausreyner`. Add your Kaggle API key as the GitHub Actions secret `KAGGLE_KEY`:
