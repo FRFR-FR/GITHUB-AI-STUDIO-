@@ -12,8 +12,8 @@ class BasicHTMLCheck(HTMLParser):
         self.ids = []
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
-        if tag == "script":
-            self.script_sources.append(values.get("src", ""))
+        if tag == "script" and values.get("src"):
+            self.script_sources.append(values["src"])
         if values.get("id"):
             self.ids.append(values["id"])
 
@@ -31,7 +31,7 @@ def main():
     if parser.script_sources != ["./app.mjs"]:
         raise SystemExit("Expected one module script pointing to ./app.mjs")
     required = ["previewCanvas", "tracks", "ruler", "split", "makeShots", "save2",
-                "renderWebm", "projectFile", "audioFileInput", "effectTypeInspector"]
+                "renderWebm", "projectFile", "audioFileInput", "effectTypeInspector", "sceneDirector"]
     missing = [item for item in required if item not in parser.ids]
     if missing:
         raise SystemExit("Missing expected editor controls: " + ", ".join(missing))
