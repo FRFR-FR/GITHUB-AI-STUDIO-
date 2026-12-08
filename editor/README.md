@@ -1,6 +1,6 @@
 # GITHUB Editor — browser editing MVP
 
-Open `index.html` in a current desktop Chromium browser (Chrome or Edge is the preferred target). This is a client-side application and does not require a build step or package installation.
+Serve the repository over localhost (do not open the ES-module app directly as a `file://` URL). From the repository root, run `python -m http.server 8000`, then open `http://localhost:8000/editor/` in a current desktop Chrome or Edge browser. No package manager or external runtime installation is required.
 
 ## Working in this version
 
