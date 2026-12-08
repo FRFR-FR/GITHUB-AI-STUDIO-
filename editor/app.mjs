@@ -854,7 +854,7 @@ async function exportMaster() {
   $("#renderLabel").textContent = "Preparing browser render…";
   if (state.playing) { state.playing = false; cancelAnimationFrame(state.raf); engine.stop(); }
   try {
-    const blob = await engine.exportWebM(state.project, progress => {
+    const blob = await engine.exportMaster(state.project, progress => {
       $("#renderProgress").value = progress;
       $("#renderLabel").textContent = "Recording in real time · " + Math.round(progress * 100) + "%";
     });
