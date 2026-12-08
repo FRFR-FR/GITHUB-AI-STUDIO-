@@ -118,7 +118,7 @@ export class SceneDirector {
     this.floor.rotation.x=-Math.PI/2;this.floor.position.y=-.025;this.floor.receiveShadow=true;this.scene.add(this.floor);
     this.grid=new T.GridHelper(200,200,0x8792a0,0x46525f);this.grid.position.y=.001;this.scene.add(this.grid);
     this.editorCamera=new T.PerspectiveCamera(50,16/9,.1,5000);this.editorCamera.position.set(7,5,9);this.editorCamera.lookAt(0,1,0);
-    this.orbit=new this.OrbitControls(this.editorCamera,this.canvas);this.orbit.enableDamping=true;this.orbit.target.set(0,1,0);
+    this.orbit=new this.OrbitControls(this.editorCamera,this.canvas);this.orbit.enableDamping=true;this.orbit.target.set(0,1,0);this.orbit.addEventListener("change",()=>this.draw());
     this.gizmo=new this.TransformControls(this.editorCamera,this.canvas);
     this.gizmo.addEventListener("dragging-changed",e=>this.orbit.enabled=!e.value);
     this.gizmo.addEventListener("objectChange",()=>this.syncSelected());
@@ -262,7 +262,7 @@ export class SceneDirector {
 
   syncSelected(){
     const d=this.data(),o=this.objects.get(this.selectedId);if(!d||!o)return;
-    d.position=vector(o.position);d.rotation=vector(o.rotation);d.scale=scaleVector(o.scale);this.inspector();this.changed(false);
+    d.position=vector(o.position);d.rotation=vector(o.rotation);d.scale=scaleVector(o.scale);this.inspector();this.changed(false);this.draw();
   }
 
   listObjects(){
