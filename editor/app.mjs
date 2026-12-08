@@ -1,6 +1,6 @@
 import {
   createProject, deepClone, projectDuration, activeClips, moveClip, trimClip,
-  splitClip, deleteClip, duplicateClip, addTrack, slipClip, rollTrim, createHistory, validateProject
+  splitClip, deleteClip, duplicateClip, addTrack, slipClip, rollTrim, rippleTrimClip, createHistory, validateProject
 } from "./core.mjs";
 import { MediaEngine } from "./media-engine.mjs";
 import { SceneDirector, createWorld } from "./scene-director.mjs";
@@ -938,6 +938,7 @@ function setupEvents() {
   $("#rollRight").onclick = () => rollSelected(frameDuration());
   $("#delete").onclick = () => deleteSelected(false);
   $("#rippleDelete").onclick = () => deleteSelected(true);
+  $("#rippleTrim").onclick = () => { if (!state.selected) return; transact(() => rippleTrimClip(state.project, state.selected, "right", state.playhead), "Ripple out-trim applied"); };
   $("#duplicate").onclick = () => {
     if (!state.selected) return;
     transact(project => { state.selected = duplicateClip(project, state.selected).id; }, "Clip duplicated");
