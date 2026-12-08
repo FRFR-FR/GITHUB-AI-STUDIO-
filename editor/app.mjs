@@ -667,6 +667,12 @@ async function importProjectManifest(file) {
       if (file) await dbRequest("assets", "readwrite", store => store.put({ id: asset.id, name: file.name, type: "gltf", mimeType: file.type, blob: file }));
     }
   }
+  if (sceneDirector) {
+    for (const asset of parsed.world?.assets || []) {
+      const file = bundledMedia.get(asset.id);
+      if (file) sceneDirector.assetCache.set(asset.id, file);
+    }
+  }
   state.project = parsed;
   state.history = createHistory(120);
   state.selected = null;
