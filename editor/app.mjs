@@ -858,9 +858,10 @@ async function exportMaster() {
       $("#renderProgress").value = progress;
       $("#renderLabel").textContent = "Recording in real time · " + Math.round(progress * 100) + "%";
     });
-    const filename = (state.project.name || "github-editor") + ".webm";
+    const extension = blob.type.includes("mp4") ? ".mp4" : ".webm";
+    const filename = (state.project.name || "github-editor") + extension;
     downloadBlob(blob, filename.replace(/[^a-z0-9._-]+/gi, "_"));
-    $("#renderLabel").textContent = "Finished · " + (blob.size / (1024 * 1024)).toFixed(1) + " MB · WebM";
+    $("#renderLabel").textContent = "Finished · " + (blob.size / (1024 * 1024)).toFixed(1) + " MB · " + extension.toUpperCase().slice(1);
     setStatus("● WebM render complete");
   } catch (error) {
     $("#renderLabel").textContent = error.message;
