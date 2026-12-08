@@ -16,3 +16,5 @@ Start with one image-to-video run using `assets/reference_frame.jpg.b64`, then o
 Replace the single-line Base64 content in `assets/reference_frame.jpg.b64` with the Base64 encoding of another 16:9 JPG image. The GitHub repository is public; do not upload private or sensitive images.
 
 Kaggle's free GPU capacity and account quotas are limited and may queue or run out. This workflow does not bypass provider limits.
+
+The Kaggle kernel metadata requests the NVIDIA Tesla T4 GPU shape. Availability and quota remain subject to Kaggle free-tier limits.
