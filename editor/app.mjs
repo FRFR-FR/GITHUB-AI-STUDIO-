@@ -579,6 +579,11 @@ function zipStored(files) {
 async function downloadProjectPackage() {
   const manifest = snapshot();
   manifest.assets = (manifest.assets || []).map(asset => ({ ...asset, mimeType: state.assets.get(asset.id)?.blob?.type || "", packagePath: "media/" + asset.id + "_" + asset.name.replace(/[^a-z0-9._-]+/gi, "_") }));
+  manifest.world ||= {};
+  manifest.world.assets = (manifest.world.assets || []).map(asset => ({
+    ...asset,
+    packagePath: "world/" + asset.id + "_" + String(asset.name || "model.glb").replace(/[^a-z0-9._-]+/gi, "_")
+  }));
   const files = [{ name: "project.json", bytes: new TextEncoder().encode(JSON.stringify(manifest, null, 2)) }];
   let total = files[0].bytes.length;
   const maxPackageSize = 1024 * 1024 * 1024;
@@ -636,6 +641,11 @@ async function importProjectManifest(file) {
     const projectEntry = entries.get("project.json");
     if (!projectEntry) throw new Error("ZIP package has no project.json");
     parsed = JSON.parse(new TextDecoder().decode(projectEntry));
+    for (const asset of parsed.world?.assets || []) {
+      const bytes = asset.packagePath ? entries.get(asset.packagePath) : null;
+      if (!bytes) continue;
+      bundledMedia.set(asset.id, new File([bytes], asset.name || "world-model.glb", { type: asset.mimeType || "model/gltf-binary" }));
+    }
     for (const asset of parsed.assets || []) {
       const bytes = asset.packagePath ? entries.get(asset.packagePath) : null;
       if (!bytes) continue;
@@ -651,9 +661,14 @@ async function importProjectManifest(file) {
   engine.dispose();
   state.assets.clear();
   $("#assets").querySelectorAll("[data-assetid]").forEach(node => node.remove());
+  if (state.db) {
+    for (const asset of parsed.world?.assets || []) {
+      const file = bundledMedia.get(asset.id);
+      if (file) await dbRequest("assets", "readwrite", store => store.put({ id: asset.id, name: file.name, type: "gltf", mimeType: file.type, blob: file }));
+    }
+  }
   state.project = parsed;
   state.history = createHistory(120);
-  if (sceneDirector) await sceneDirector.loadProject(state.project);
   state.selected = null;
   state.playhead = 0;
   for (const assetMeta of state.project.assets || []) {
@@ -674,6 +689,11 @@ async function importProjectManifest(file) {
       state.assets.set(assetMeta.id, media);
       addAssetCard(media);
     }
+  }
+  if (sceneDirector) {
+    await sceneDirector.loadProject(state.project);
+    engine.setSceneDirector(sceneDirector);
+    engine.registerCanvasAsset("github-scene-render", sceneDirector.canvas);
   }
   const missing = (state.project.assets || []).filter(asset => !state.assets.has(asset.id)).length;
   setStatus(missing ? "Project opened · " + missing + " media file(s) need relinking" : "● Project and media package opened");
