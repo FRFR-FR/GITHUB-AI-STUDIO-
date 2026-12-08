@@ -818,6 +818,8 @@ function setupEvents() {
     event.target.value = "";
   });
   $("#save").onclick = () => saveToBrowser(false).catch(error => setStatus(error.message, true));
+  $("#undo").onclick = undo;
+  $("#redo").onclick = redo;
   $("#save2").onclick = () => downloadProjectPackage().catch(error => setStatus(error.message, true));
   $("#openProject").onclick = () => $("#projectFile").click();
   $("#projectFile").onchange = event => {
