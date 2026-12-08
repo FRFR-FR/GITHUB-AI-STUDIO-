@@ -118,7 +118,7 @@ export class SceneDirector {
     this.floor.rotation.x=-Math.PI/2;this.floor.position.y=-.025;this.floor.receiveShadow=true;this.scene.add(this.floor);
     this.grid=new T.GridHelper(200,200,0x8792a0,0x46525f);this.grid.position.y=.001;this.scene.add(this.grid);
     this.editorCamera=new T.PerspectiveCamera(50,16/9,.1,5000);this.editorCamera.position.set(7,5,9);this.editorCamera.lookAt(0,1,0);
-    this.orbit=new this.OrbitControls(this.editorCamera,this.canvas);this.orbit.enableDamping=true;this.orbit.target.set(0,1,0);this.orbit.addEventListener("change",()=>this.draw());
+    this.orbit=new this.OrbitControls(this.editorCamera,this.canvas);this.orbit.enableDamping=false;this.orbit.target.set(0,1,0);this.orbit.addEventListener("change",()=>this.draw());
     this.gizmo=new this.TransformControls(this.editorCamera,this.canvas);
     this.gizmo.addEventListener("dragging-changed",e=>this.orbit.enabled=!e.value);
     this.gizmo.addEventListener("objectChange",()=>this.syncSelected());
@@ -235,6 +235,7 @@ export class SceneDirector {
   }
   disposeTree(object){
     if(object.userData?.helper){this.scene.remove(object.userData.helper);object.userData.helper.dispose?.();}
+    if(object.target)this.scene.remove(object.target);
     object.traverse?.(c=>{c.geometry?.dispose?.();if(Array.isArray(c.material))c.material.forEach(m=>m.dispose?.());else c.material?.dispose?.();});
   }
   data(id=this.selectedId){return this.project.world.objects.find(o=>o.id===id)||null;}
@@ -497,7 +498,7 @@ export class SceneDirector {
 
   draw(){
     if(!this.renderer||!this.scene)return;
-    this.orbit?.update();for(const object of this.objects.values())object.userData?.helper?.update?.();const cam=this.editorCamera;
+    for(const object of this.objects.values())object.userData?.helper?.update?.();const cam=this.editorCamera;
     this.renderer.render(this.scene,cam);
   }
 
