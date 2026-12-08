@@ -68,7 +68,9 @@ export function moveClip(project, clipId, start, trackId = null, options = {}) {
   if (!targetTrack) throw new Error("Target track not found");
   if (targetTrack.locked) throw new Error("Target track is locked");
   clip.trackId = targetTrack.id;
-  clip.start = options.snap === false ? Math.max(0, start) : snapPosition(project, clipId, start, options.threshold);
+  const fps = project.settings.fps || 24;
+  const snapped = options.snap === false ? Math.max(0, start) : snapPosition(project, clipId, start, options.threshold);
+  clip.start = Math.max(0, Math.round(snapped * fps) / fps);
   project.updatedAt = new Date().toISOString();
   return clip;
 }
@@ -81,13 +83,15 @@ export function trimClip(project, clipId, edge, time) {
   const minDuration = 1 / Math.max(1, project.settings.fps || 24);
   if (edge === "left") {
     const end = clip.start + clip.duration;
-    const nextStart = Math.max(0, Math.min(end - minDuration, time));
+    const quantized = Math.round(time * project.settings.fps) / project.settings.fps;
+    const nextStart = Math.max(0, Math.min(end - minDuration, quantized));
     const delta = nextStart - clip.start;
     clip.sourceIn = Math.max(0, (clip.sourceIn || 0) + delta * (clip.speed || 1));
     clip.start = nextStart;
     clip.duration = end - nextStart;
   } else if (edge === "right") {
-    clip.duration = Math.max(minDuration, time - clip.start);
+    const quantizedEnd = Math.round(time * project.settings.fps) / project.settings.fps;
+    clip.duration = Math.max(minDuration, quantizedEnd - clip.start);
   } else {
     throw new Error("Trim edge must be left or right");
   }
@@ -101,7 +105,8 @@ export function splitClip(project, clipId, time) {
   const clip = project.clips[index];
   const track = project.tracks.find(t => t.id === clip.trackId);
   if (track?.locked) throw new Error("Track is locked");
-  const cut = Math.max(clip.start + 1 / project.settings.fps, Math.min(clip.start + clip.duration - 1 / project.settings.fps, time));
+  const fps = project.settings.fps || 24;
+  const cut = Math.round(time * fps) / fps;
   if (cut <= clip.start || cut >= clip.start + clip.duration) throw new Error("Playhead must be inside the clip");
   const firstDuration = cut - clip.start;
   const second = deepClone(clip);
