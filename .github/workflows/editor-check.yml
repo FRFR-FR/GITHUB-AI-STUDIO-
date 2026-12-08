@@ -44,7 +44,8 @@ jobs:
           cat > dist/github-editor-mvp/START-HERE.txt <<'EOF'
           GITHUB Editor browser MVP
           
-          Start from the repository root:
+          From the extracted package, enter its top-level folder:
+            cd github-editor-mvp
             python -m http.server 8000
           
           Open:
