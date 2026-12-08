@@ -1,0 +1,1 @@
+Run one 5-second image-to-video sample from assets/reference_frame.jpg.b64. Motion: the glossy faceless mannequin people converse naturally with subtle head turns, small nods, restrained hand gestures and breathing. Preserve each person's clothes, identity, position and the office scene. No cuts, no morphing, no new people or objects.
