@@ -96,7 +96,7 @@ export class SceneDirector {
       '<div class="wd-main">',
       '<div class="wd-bar"><button data-add="box">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button data-add="plane">＋ Plane</button><button data-add="character">＋ Character rig</button><button data-add="camera">＋ Camera</button><button data-add="directional">＋ Sun</button><button data-add="point">＋ Point light</button><button data-add="spot">＋ Spot light</button><button data-mode="translate" class="active">Move W</button><button data-mode="rotate">Rotate E</button><button data-mode="scale">Scale R</button><button id="wdImport">Import GLB</button><button id="wdExport">Export GLB</button><input type="file" id="wdFile" accept=".glb,.gltf" hidden></div>',
       '<div class="wd-view" id="wdView"><canvas id="wdCanvas" width="1280" height="720"></canvas><div class="wd-status" id="wdStatus">Loading the 3D world runtime…</div></div>',
-      '<div class="wd-time"><div class="wd-bar" style="padding:0;border:0;background:transparent"><button id="wdNewTake" class="primary">＋ New shot</button><button id="wdKey">◆ Add keyframe</button><button id="wdBack">◀ Frame</button><button id="wdPlay">▶ Preview shot</button><button id="wdForward">Frame ▶</button><label class="wd-field" style="width:85px">Duration<input id="wdDuration" type="number" min=".1" max="600" step=".1" value="5"></label><span class="wd-muted" id="wdTime">00:00:00</span><button id="wdAddClip" class="primary">Add to edit timeline</button></div>',
+      '<div class="wd-time"><div class="wd-bar" style="padding:0;border:0;background:transparent"><button id="wdNewTake" class="primary">＋ New shot</button><button id="wdKey">◆ Add keyframe</button><button id="wdBack">◀ Frame</button><button id="wdPlay">▶ Preview shot</button><button id="wdForward">Frame ▶</button><label class="wd-field" style="width:85px">Duration<input id="wdDuration" type="number" min=".1" max="600" step=".1" value="5"></label><label class="wd-field" style="width:105px">Curve<select id="wdCurve"><option value="linear">Linear</option><option value="hold">Hold</option><option value="ease-in">Ease In</option><option value="ease-out">Ease Out</option><option value="ease-in-out">Ease In / Out</option><option value="smoothstep">Smooth</option></select></label><span class="wd-muted" id="wdTime">00:00:00</span><button id="wdAddClip" class="primary">Add to edit timeline</button></div>',
       '<div class="wd-shots" id="wdShots"></div><input type="range" id="wdScrub" min="0" max="5" step=".0416667" value="0" style="width:100%"><div class="wd-lane" id="wdLane"><div class="wd-head" id="wdHead"></div></div><div class="wd-muted">This is manual scene direction: every shot is rendered from the actual 3D world, camera, lights and animated object transforms.</div></div>',
       '</div>',
       '<div class="wd-side">',
@@ -337,11 +337,12 @@ export class SceneDirector {
   addKey(){
     const take=this.take(),d=this.data(),o=this.objects.get(this.selectedId);if(!take||!d||!o){this.say("Create a shot and select a scene object or camera first.");return;}
     const t=Math.round(this.time*take.fps)/take.fps;
+    const interpolation=this.ui.querySelector("#wdCurve").value;
     const props={position:vector(o.position),rotation:vector(o.rotation),scale:scaleVector(o.scale)};
     for(const prop of ["position","rotation","scale"])for(const axis of ["x","y","z"]){
       const value=props[prop][axis],name=prop+"."+axis;
       const old=take.keyframes.find(k=>k.objectId===d.id&&k.property===name&&Math.abs(k.time-t)<1e-5);
-      if(old)old.value=value;else take.keyframes.push({id:uid("key"),objectId:d.id,property:name,time:t,value,interpolation:"linear"});
+      if(old)old.value=value;else take.keyframes.push({id:uid("key"),objectId:d.id,property:name,time:t,value,interpolation});
     }
     take.keyframes.sort((a,b)=>a.time-b.time);this.updateLane();this.changed();this.say("Recorded "+d.name+" transform at "+t.toFixed(3)+" seconds.");
   }
