@@ -13,7 +13,10 @@ export class MediaEngine {
     this.audioNodes = [];
     this.playing = false;
     this.lastTime = -1;
+    this.sceneCanvas = null;
   }
+
+  setSceneCanvas(canvas) { this.sceneCanvas = canvas; }
 
   addFile(id, file) {
     const type = file.type.startsWith("video/") ? "video" : file.type.startsWith("audio/") ? "audio" : "image";
@@ -164,7 +167,7 @@ export class MediaEngine {
     ctx.fillStyle = project.settings.background || "#090d13";
     ctx.fillRect(0, 0, width, height);
 
-    const videoClips = activeClips(project, time, ["video", "image", "text", "generator", "shape"]).sort((a, b) => {
+    const videoClips = activeClips(project, time, ["video", "image", "text", "generator", "shape", "scene"]).sort((a, b) => {
       const rank = id => id === "V1" ? 0 : id === "V2" ? 1 : id.startsWith("T") ? 4 : 2;
       return rank(a.trackId) - rank(b.trackId);
     });
@@ -205,7 +208,10 @@ export class MediaEngine {
       ctx.translate(width / 2 + x, height / 2 + y);
       ctx.rotate(rotation);
       ctx.scale(scale, scale);
-      if (clip.kind === "text") {
+      if (clip.kind === "scene") {
+        if (this.sceneCanvas && this.sceneCanvas.width && this.sceneCanvas.height) this._drawMedia(ctx, this.sceneCanvas, width, height, "contain");
+        else this._drawMissing(ctx, width, height, "3D scene preview unavailable");
+      } else if (clip.kind === "text") {
         this._drawText(ctx, clip, width, height);
       } else if (clip.kind === "generator" || clip.kind === "shape") {
         const gradient = ctx.createLinearGradient(-width / 2, -height / 2, width / 2, height / 2);
