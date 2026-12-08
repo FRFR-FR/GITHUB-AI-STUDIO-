@@ -415,10 +415,19 @@ export class SceneDirector {
   }
 
   exportWorld(){
+    const exportScene=new this.THREE.Scene();
+    exportScene.background=this.scene.background?.clone?.()||new this.THREE.Color("#202936");
+    exportScene.add(new this.THREE.HemisphereLight(0xeaf1ff,0x3d4652,Number(this.project.world.ambientIntensity??.65)));
+    for(const data of this.project.world.objects){
+      const source=this.objects.get(data.id);if(!source)continue;
+      const copy=source.clone(true);copy.userData={...source.userData,editorId:data.id};
+      exportScene.add(copy);
+    }
     const exporter=new this.GLTFExporter();
-    exporter.parse(this.scene,result=>{
+    exporter.parse(exportScene,result=>{
       const blob=result instanceof ArrayBuffer?new Blob([result],{type:"model/gltf-binary"}):new Blob([JSON.stringify(result)],{type:"model/gltf+json"});
-      const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(this.project.world.name||"world").replace(/[^a-z0-9_-]+/gi,"_")+".glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);this.say("World exported to GLB.");
+      const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(this.project.world.name||"world").replace(/[^a-z0-9_-]+/gi,"_")+".glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      this.say("Authored world exported to GLB (editor grid, floor and transform gizmo excluded).");
     },error=>this.say("GLB export failed: "+error.message),{binary:true,onlyVisible:true});
   }
 
