@@ -831,10 +831,10 @@ function renderShotList() {
         if (duration) duration.value = note.duration;
         if (sceneDirector) {
           sceneDirector.newTake(note.name);
-          const take = sceneDirector.getTake();
+          const take = sceneDirector.take();
           if (take) take.name = note.name + " · " + note.brief.slice(0, 34);
           sceneDirector.listTakes();
-          sceneDirector.markChanged?.();
+          sceneDirector.changed();
           note.status = "IN PRODUCTION";
           scheduleAutosave();
           renderShotList();
