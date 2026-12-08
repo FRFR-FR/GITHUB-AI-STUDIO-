@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createWorld, createSceneTake, evaluateObject } from "../editor/scene-director.mjs";
 import {
   createProject, projectDuration, activeClips, moveClip, trimClip, splitClip,
   deleteClip, duplicateClip, addTrack, interpolateKeyframes, validateProject, createHistory
@@ -147,4 +148,35 @@ test("addTrack assigns the next free audio and video track IDs", () => {
   assert.equal(addTrack(p, "video").id, "V3");
   assert.equal(addTrack(p, "audio").id, "A3");
   assert.equal(addTrack(p, "audio").id, "A4");
+});
+
+
+test("world factory creates a camera and independent light objects", () => {
+  const world = createWorld();
+  assert.ok(world.objects.some(object => object.type === "camera" && object.id === world.activeCameraId));
+  assert.ok(world.objects.some(object => object.type === "directional"));
+  assert.ok(world.objects.some(object => object.type === "point"));
+});
+
+test("scene take factory clamps duration and captures fps/camera reference", () => {
+  const take = createSceneTake("Dialogue close-up", 4.5, "camera-1", 30);
+  assert.equal(take.name, "Dialogue close-up");
+  assert.equal(take.duration, 4.5);
+  assert.equal(take.fps, 30);
+  assert.equal(take.cameraId, "camera-1");
+  assert.deepEqual(take.keyframes, []);
+});
+
+test("scene transform evaluation interpolates authored object position and rotation", () => {
+  const object = { id: "actor-1", position: {x:0,y:0,z:0}, rotation: {x:0,y:0,z:0}, scale: {x:1,y:1,z:1} };
+  const take = { keyframes: [
+    {objectId:"actor-1",property:"position.x",time:0,value:0},
+    {objectId:"actor-1",property:"position.x",time:2,value:10},
+    {objectId:"actor-1",property:"rotation.y",time:0,value:0},
+    {objectId:"actor-1",property:"rotation.y",time:2,value:1.2}
+  ]};
+  const pose = evaluateObject(object,take,1);
+  assert.equal(pose.position.x,5);
+  assert.equal(pose.rotation.y,.6);
+  assert.equal(pose.scale.x,1);
 });
