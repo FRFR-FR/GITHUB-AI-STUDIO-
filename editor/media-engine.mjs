@@ -364,7 +364,7 @@ export class MediaEngine {
       }
     }
     for (const track of audioDestination.stream.getAudioTracks()) stream.addTrack(track);
-    const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+    const mimeType = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
     if (!mimeType) throw new Error("No supported WebM MediaRecorder codec was found");
 
     const base = ctx.currentTime + 0.05;
