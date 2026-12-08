@@ -38,7 +38,7 @@ def main():
     if len(parser.ids) != len(set(parser.ids)):
         duplicates = sorted({item for item in parser.ids if parser.ids.count(item) > 1})
         raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
-    for path in ["editor/core.mjs", "editor/media-engine.mjs", "editor/app.mjs"]:
+    for path in ["editor/core.mjs", "editor/media-engine.mjs", "editor/scene-director.mjs", "editor/app.mjs"]:
         run(["node", "--check", path])
     print("Editor HTML structure and JavaScript syntax validated.")
 
