@@ -64,6 +64,13 @@ export class MediaEngine {
 
   getAsset(id) { return this.assets.get(id) || null; }
 
+  registerCanvasAsset(id, canvas) {
+    if (!canvas) throw new Error("Cannot register an empty scene canvas");
+    this.assets.set(id, { id, name: "Authored 3D world", type: "image", element: canvas, duration: 0, url: null, blob: null });
+  }
+
+  setSceneDirector(director) { this.sceneDirector = director; }
+
   async ensureAudioContext() {
     const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextCtor) throw new Error("Web Audio is not supported in this browser");
@@ -177,6 +184,7 @@ export class MediaEngine {
       const local = time - clip.start;
       const sourceTime = (clip.sourceIn || 0) + local * (clip.speed || 1);
       const asset = this.assets.get(clip.assetId);
+      if (clip.sceneTakeId && this.sceneDirector) this.sceneDirector.renderTake(clip.sceneTakeId, local);
       if (clip.kind === "video" && asset?.element) {
         const video = asset.element;
         activeVideoIds.add(asset.id);
