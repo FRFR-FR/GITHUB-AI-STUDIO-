@@ -329,3 +329,10 @@ This section supersedes the earlier "initial browser shell only" status notes ab
 - Preferred initial browser target is current desktop Chrome or Edge because Canvas CaptureStream, MediaRecorder and Web Audio codec/API support vary by browser and device.
 - Large video decoding, audio decoding and ZIP package creation can consume substantial memory. The 1 GB ZIP cap is a protective limit, not a guarantee that all 1 GB packages fit on every device.
 - This branch must remain explicitly labelled an MVP until each native/advanced capability above has an implementation, reproducible test and capability-matrix entry.
+
+
+### Direct scene-direction implementation update (2026-12-08)
+
+A browser WebGL scene-authoring workspace is now included in the development branch. It allows direct manipulation of scene objects through viewport transform gizmos, camera orbit controls, object/material/light/camera properties, basic procedural character articulation, GLB/GLTF import/export, keyframed shot takes and insertion of those takes as clips in the main timeline. The existing Canvas renderer invokes the authored scene take at the active timeline time, so a take can be composited into a browser WebM render without generated video frames.
+
+This remains an experimental browser scene engine. It is not a replacement for a native GPU renderer, full character-rigging suite, inverse kinematics, mocap retargeting/cleanup, volumetric/advanced lighting, physically based camera/lens simulation, deterministic offline frame rendering or a professional interchange pipeline. Imported model persistence depends on browser IndexedDB. The scene engine currently loads Three.js modules from a pinned CDN release and therefore requires network access the first time it is opened.
