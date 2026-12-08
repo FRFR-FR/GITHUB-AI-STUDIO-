@@ -7,14 +7,14 @@ on:
       - "editor/**"
       - "docs/EDITOR_*.md"
       - "README.md"
-      - "tests/validate_editor.py"
+      - "tests/**"
       - ".github/workflows/editor-check.yml"
   pull_request:
     paths:
       - "editor/**"
       - "docs/EDITOR_*.md"
       - "README.md"
-      - "tests/validate_editor.py"
+      - "tests/**"
       - ".github/workflows/editor-check.yml"
   workflow_dispatch:
 
@@ -32,5 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Validate editor HTML and embedded JavaScript
+      - name: Validate HTML and module syntax
         run: python tests/validate_editor.py
+      - name: Run editing model unit tests
+        run: node --test tests/*.test.mjs
