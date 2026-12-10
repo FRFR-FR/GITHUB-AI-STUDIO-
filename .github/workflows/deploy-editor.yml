@@ -1,0 +1,79 @@
+name: Publish GITHUB Editor
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "editor/**"
+      - "tests/**"
+      - "index.html"
+      - ".github/workflows/deploy-editor.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate editor and run tests
+        run: |
+          python tests/validate_editor.py
+          node --test tests/*.test.mjs
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Assemble public editor site
+        run: |
+          rm -rf _site
+          mkdir -p _site/editor
+          cp -R editor/. _site/editor/
+          cat > _site/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta http-equiv="refresh" content="0; url=./editor/">
+            <title>GITHUB Editor</title>
+          </head>
+          <body>
+            <p><a href="./editor/">Open GITHUB Editor</a></p>
+            <script>window.location.replace(new URL("./editor/", document.baseURI).href);</script>
+          </body>
+          </html>
+          EOF
+          touch _site/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Publish public editor
+        id: deployment
+        uses: actions/deploy-pages@v4
