@@ -69,7 +69,7 @@ jobs:
           <body><main>
             <p>GITHUB EDITOR · DOCUMENTARY PROJECT</p>
             <h1>The Eiffel Tower<br>How an idea became an icon</h1>
-            <p>A three-minute, image-only visual documentary. The editable project contains 120 imported image layers, each used on the timeline; there are no imported video clips.</p>
+            <p>A three-minute visual documentary built from 20 distinct, licence-checked historical images downloaded as imported media files. No AI-generated images, synthetic backgrounds, drawn artwork, coded diagrams, or graphic overlays are used; the only motion is camera movement across each imported image.</p>
             <a class="primary" href="./documentaries/eiffel-tower/">Watch the documentary</a>
             <a href="./editor/">Open GITHUB Editor</a>
           </main></body></html>
@@ -97,7 +97,7 @@ jobs:
               <source src="./eiffel-tower-documentary.mp4" type="video/mp4">
             </video>
             <p><a href="./eiffel-tower-documentary.mp4" download>Download the MP4</a>
-               <a href="./eiffel-tower-editable-project.zip" download>Download the editable GITHUB Editor project (120 image assets)</a>
+               <a href="./eiffel-tower-editable-project.zip" download>Download the editable GITHUB Editor project (20 imported historical images)</a>
                <a href="./narration.txt">Voice-over script</a></p>
             <p><a href="./sources-and-credits.txt">Sources and image credits</a> ·
                <a href="./assets_manifest.json">Full asset manifest</a> ·
