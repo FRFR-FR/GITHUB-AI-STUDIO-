@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GITHUB Editor</title>
+<style>
+:root{color-scheme:dark;--bg:#101216;--panel:#171b21;--panel2:#202630;--line:#303744;--muted:#929cab;--text:#edf1f7;--orange:#ff8b45;--blue:#5f9ee8;--green:#62caa0;font:13px/1.4 Inter,system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}button,input,select,textarea{font:inherit;color:inherit}button{border:1px solid var(--line);background:#242a34;padding:7px 10px;border-radius:7px;cursor:pointer}button:hover{border-color:#66768c}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--orange);outline-offset:2px}.primary{background:var(--orange);border-color:var(--orange);color:#16191d;font-weight:750}.top{height:48px;background:#15191f;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 14px}.brand{font-weight:900;letter-spacing:.07em}.brand span{color:var(--orange)}.proj{padding-left:14px;border-left:1px solid var(--line);color:var(--muted)}.actions{margin-left:auto;display:flex;gap:8px;align-items:center}.status{font-size:11px;color:var(--green)}.nav{height:42px;display:flex;background:#171b21;border-bottom:1px solid var(--line);padding:0 10px;gap:3px}.nav button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:0 14px;border-bottom:2px solid transparent}.nav button.active{color:white;border-bottom-color:var(--orange);background:#20252d}.layout{height:calc(100vh - 90px);display:grid;grid-template-columns:235px minmax(390px,1fr) 270px}.side,.inspector{background:var(--panel);overflow:auto;min-height:0}.side{border-right:1px solid var(--line)}.inspector{border-left:1px solid var(--line)}.heading{padding:13px 12px 9px;text-transform:uppercase;letter-spacing:.06em;font-size:11px;color:#bdc6d2;font-weight:800;display:flex;justify-content:space-between;align-items:center}.search{margin:0 12px 9px;width:calc(100% - 24px);padding:8px;background:#101318;border:1px solid var(--line);border-radius:7px}.assetgrid{padding:0 12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.asset{background:var(--panel2);border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:grab}.thumb{height:65px;display:grid;place-items:center;font-size:23px;background:linear-gradient(135deg,#34495d,#bd7950)}.thumb.audio{background:linear-gradient(135deg,#24564c,#64aa8c)}.thumb.text{background:linear-gradient(135deg,#46345d,#a16e9d)}.assetlabel{padding:6px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.side p{color:var(--muted);font-size:11px;padding:0 12px}.center{display:flex;flex-direction:column;min-width:0;min-height:0}.viewerbar{height:36px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;background:#191d24;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}.viewer{flex:1;min-height:200px;display:flex;align-items:center;justify-content:center;padding:14px;background:radial-gradient(ellipse,#272d38,#15181e)}.canvas{width:min(88%,900px);aspect-ratio:16/9;max-height:100%;position:relative;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#293d4e,#657a88 55%,#bd815a);border:1px solid #71808c;box-shadow:0 18px 60px #0009}.canvas:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#10151b88,transparent 60%),radial-gradient(circle at 72% 20%,#fff4,transparent 25%)}.people{z-index:1;display:flex;align-items:end;gap:7%;height:65%}.person{height:65%;width:clamp(40px,7vw,85px);border-radius:42% 42% 12% 12%;position:relative;background:linear-gradient(90deg,#27313d,#e6edf2 48%,#87939e);box-shadow:0 12px 20px #0008}.person:before{content:"";position:absolute;left:18%;top:-30%;width:64%;aspect-ratio:1;border-radius:50%;background:linear-gradient(90deg,#b5c0ca,#fff)}.person:nth-child(2){height:86%;background:linear-gradient(90deg,#4c392e,#dfa06f,#875b3a)}.person:nth-child(3){height:72%;background:linear-gradient(90deg,#1f2c46,#7892bd,#364b70)}.person:nth-child(4){height:57%;background:linear-gradient(90deg,#34443d,#9bb1a2,#52695c)}.caption{position:absolute;z-index:2;bottom:7%;left:7%;font-weight:800;font-size:clamp(12px,2vw,24px);text-shadow:0 2px 8px #000}.transport{height:42px;display:flex;align-items:center;justify-content:center;gap:8px;background:#191d24;border-top:1px solid var(--line)}.tc{font-variant-numeric:tabular-nums;color:var(--orange);font-weight:800;margin:0 8px}.timeline{height:295px;min-height:220px;display:flex;flex-direction:column;border-top:1px solid var(--line);background:#13161b}.tlhead{height:40px;display:flex;align-items:center;gap:6px;padding:0 9px}.grow{flex:1}.scroll{overflow:auto;flex:1;position:relative}.ruler{height:25px;margin-left:90px;position:sticky;top:0;background:#191d24;z-index:4;border-bottom:1px solid var(--line);font-size:10px;color:var(--muted)}.tick{position:absolute;bottom:3px;transform:translateX(-50%)}.tracks{position:relative;padding-bottom:8px}.track{height:46px;display:flex;border-bottom:1px solid #29303a}.trackname{width:90px;flex:none;padding:14px 8px;background:#1b2027;border-right:1px solid var(--line);position:sticky;left:0;z-index:3;font-size:10px;color:#b8c2ce}.lane{position:relative;min-width:700px;flex:1;background:repeating-linear-gradient(90deg,transparent 0,transparent 79px,#2b333e 80px)}.clip{position:absolute;top:5px;height:35px;border:1px solid #7097bd;border-radius:6px;background:linear-gradient(100deg,#345b85,#4c79a8);display:flex;align-items:center;padding:0 9px;overflow:hidden;white-space:nowrap;font-size:11px;cursor:grab;user-select:none;min-width:24px}.clip.audio{background:linear-gradient(100deg,#28675b,#348a78);border-color:#69b49e}.clip.text{background:linear-gradient(100deg,#654a7d,#9064ad);border-color:#b38bd0}.clip.effect{background:linear-gradient(100deg,#8c5931,#b77a41);border-color:#dcaa73}.clip.selected{outline:2px solid white;outline-offset:1px}.handle{position:absolute;top:0;height:100%;width:5px;background:#ffffff66;cursor:ew-resize}.handle.left{left:0}.handle.right{right:0}.playhead{position:absolute;top:0;bottom:0;width:1px;background:var(--orange);z-index:5;pointer-events:none;left:90px}.playhead:before{content:"";position:absolute;top:0;left:-5px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid var(--orange)}.field{display:grid;grid-template-columns:1fr 105px;align-items:center;gap:8px;margin:10px 0;color:#bdc7d3;font-size:11px}.field input,.field select{width:100%;padding:6px;background:#101318;border:1px solid var(--line);border-radius:6px;min-width:0}.field input[type=range]{padding:0;accent-color:var(--orange)}.section{padding:0 12px 13px;border-bottom:1px solid var(--line)}.btnrow{display:flex;flex-wrap:wrap;gap:5px}.page{display:none;overflow:auto;padding:18px}.page.active{display:block}.page h2{margin:0 0 7px;font-size:19px}.page p{color:var(--muted);max-width:760px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:18px}.card{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px}.card h3{margin:0 0 7px;font-size:13px}.card textarea{width:100%;min-height:100px;background:#101318;border:1px solid var(--line);border-radius:7px;padding:8px}.notice{margin-top:12px;padding:10px;border:1px solid #805c3d;background:#30251d;color:#efc59d;border-radius:8px;font-size:12px}.empty{color:var(--muted);font-size:11px;padding:8px}.mobilehint{display:none}
+@media(max-width:1000px){.layout{grid-template-columns:200px minmax(330px,1fr) 240px}}
+@media(max-width:720px){body{overflow:auto;height:auto}.layout{height:auto;min-height:calc(100vh - 90px);grid-template-columns:1fr}.side,.inspector{display:none}.center{min-height:calc(100vh - 90px)}.viewer{min-height:230px}.timeline{height:320px}.proj,.status{display:none}.nav{overflow:auto;flex:none}.nav button{padding:0 10px}.mobilehint{display:block;color:var(--muted);padding:5px 10px;font-size:10px}}
+
+canvas.canvas{display:block;width:min(88%,900px);height:auto;aspect-ratio:16/9;object-fit:contain;background:#06090e}
+canvas.canvas:before{content:none}
+#renderProgress{display:block;width:100%;height:12px;margin-top:14px;accent-color:var(--orange)}
+#renderProgress[hidden]{display:none}
+.effect-row{display:flex;align-items:center;gap:6px;margin:5px 0;font-size:11px}.effect-row span{flex:1;color:#bdc7d3}.effect-row button{padding:3px 7px}
+.shot-list{display:grid;gap:6px;margin-top:12px}.shot-item{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:8px;border:1px solid var(--line);border-radius:7px;background:#1c222b}.shot-item b{font-size:11px}.shot-item span{font-size:10px;color:var(--muted)}.shot-item button{grid-column:2;grid-row:1/3}
+button:disabled,input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
+
+.director-topbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:9px;background:#161b22}
+.director-topbar label{display:flex;gap:7px;align-items:center;font-size:11px;color:var(--muted)}
+.director-topbar select{max-width:155px}
+.director-topbar button,.viewport-toolbar button,.hierarchy-actions button,.director-inspector-actions button{font-size:10px;padding:6px 8px}
+.director-divider{height:22px;border-left:1px solid var(--line);margin:0 3px}
+.director-grid{display:grid;grid-template-columns:minmax(175px,220px) minmax(380px,1fr) minmax(205px,255px);gap:9px;align-items:stretch;min-height:580px}
+.director-panel,.director-viewport-panel,.director-shot-inspector{border:1px solid var(--line);border-radius:9px;background:#171c23;min-width:0}
+.director-panel{padding:9px;overflow:auto;max-height:730px}
+.panel-heading{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:7px 2px 9px;border-bottom:1px solid var(--line);margin-bottom:8px;font-size:11px}
+.panel-heading span{color:var(--muted);font-size:10px;font-weight:400}
+.panel-heading button{margin-left:auto}
+.world-tree{display:flex;flex-direction:column;gap:3px;min-height:90px}
+.world-tree button{display:flex;justify-content:space-between;text-align:left;gap:5px;font-size:11px;padding:7px;border:1px solid transparent;background:transparent}
+.world-tree button.selected{border-color:var(--orange);background:#332b25;color:#fff}
+.world-tree button .object-kind{color:var(--muted);font-size:9px}
+.world-tree .tree-child{margin-left:13px}
+.hierarchy-actions{display:flex;gap:5px;margin:8px 0 14px}
+.check-field{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);margin:7px 2px}
+.check-field input{width:auto;margin:0}
+.director-viewport-panel{display:flex;flex-direction:column;overflow:hidden}
+.viewport-toolbar{display:flex;align-items:center;gap:4px;padding:8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.viewport-toolbar b{font-size:11px}
+.director-canvas-wrap{position:relative;min-height:330px;flex:1;background:#101820;overflow:hidden}
+#sceneCanvas{display:block;width:100%;height:100%;min-height:330px;touch-action:none}
+.scene-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#bac6d6;background:#101820;pointer-events:none;font-size:12px}
+.scene-loading[hidden]{display:none}
+.viewport-foot{display:flex;justify-content:space-between;gap:8px;padding:7px 9px;color:var(--muted);font-size:9px;border-top:1px solid var(--line)}
+.shot-timeline{padding:8px;border-top:1px solid var(--line)}
+.scene-shot-timeline{display:flex;gap:7px;flex-wrap:wrap;min-height:50px}
+.scene-shot{min-width:145px;flex:1;display:flex;flex-direction:column;gap:3px;padding:8px;text-align:left;border:1px solid #344150;border-radius:6px;background:#1e2935;color:#e2e9f2;font-size:10px}
+.scene-shot.active{border-color:var(--orange);background:#302820}
+.scene-shot small{color:#abb7c5;font-size:9px}
+.director-inspector .field{margin:5px 0}
+.inspector-subhead{font-size:9px;color:var(--orange);text-transform:uppercase;letter-spacing:.08em;margin:12px 0 5px}
+.xyz-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.xyz-fields label{font-size:9px;color:var(--muted)}
+.xyz-fields input{width:100%;min-width:0;padding:6px 4px;font-size:10px}
+.director-inspector-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}
+.director-shot-inspector{margin-top:9px;padding:9px}
+.shot-settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.shot-settings-grid .field{margin:0}
+.director-note{font-size:10px;color:var(--muted);padding:10px 2px}
+@media(max-width:1100px){.director-grid{grid-template-columns:185px minmax(0,1fr)}.director-inspector{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.director-inspector .panel-heading{grid-column:1/-1}.director-inspector-actions{grid-column:1/-1}}
+@media(max-width:760px){.director-grid{grid-template-columns:1fr}.director-panel{max-height:none}.director-viewport-panel{min-height:470px}.director-inspector{grid-column:auto;display:block}.shot-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.director-topbar{gap:4px}}
+
+ .director-planning{grid-template-columns:minmax(0,1fr);margin:12px 0}.director-planning .card{min-width:0}.shot-planner-controls{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr)) auto;gap:8px;align-items:end;margin-top:8px}.shot-planner-controls .field{margin:4px 0}.shot-planner-controls button{height:32px}.director-planning .shot-list{max-height:220px;overflow:auto}.director-planning .shot-item{grid-template-columns:minmax(0,1fr) auto}.director-planning textarea{min-height:90px;resize:vertical}@media(max-width:760px){.shot-planner-controls{grid-template-columns:1fr 1fr}.shot-planner-controls button{grid-column:1/-1}}
+</style></head>
+<body>
+<header class="top"><div class="brand">GITHUB <span>EDITOR</span></div><div class="proj">Untitled project · 1920×1080 · 24 fps</div><div class="actions"><span class="status" id="status">● Local session</span><button id="openProject">Open</button><button id="save">Save</button><button id="undo" title="Undo · Ctrl/Cmd+Z">↶ Undo</button><button id="redo" title="Redo · Ctrl/Cmd+Y">↷ Redo</button><button id="export" class="primary">Deliver</button><input id="projectFile" type="file" accept=".json,.zip,application/json,application/zip" hidden></div></header>
+<nav class="nav"><button class="active" data-page="edit">Edit</button><button data-page="director">Director</button><button data-page="composite">Composite</button><button data-page="color">Color</button><button data-page="audio">Audio</button><button data-page="deliver">Deliver</button></nav>
+<div class="layout">
+<aside class="side"><div class="heading">Media pool <button id="import">＋ Import</button><button data-page="scene">3D Scene</button></div><input class="search" id="search" placeholder="Search media…" aria-label="Search media"><div class="assetgrid" id="assets">
+<div class="empty" id="emptyAssets">No media imported yet. Select Import to add footage, images or audio.</div></div><p>Import local media, then drag an asset onto the appropriate timeline lane.</p><input id="files" type="file" accept="video/*,audio/*,image/*" multiple hidden><input id="audioFileInput" type="file" accept="audio/*" hidden></aside>
+<main class="center">
+<section class="page active" id="edit"><div class="viewerbar"><span>PROGRAM VIEWER · REC 709</span><span>Fit · 100%</span></div><div class="viewer"><canvas id="previewCanvas" class="canvas" width="1280" height="720" aria-label="Video preview canvas"></canvas></div><div class="transport"><button id="start">|◀</button><button id="back">◂</button><button class="primary" id="play">▶</button><button id="forward">▸</button><button id="end">▶|</button><span class="tc" id="tc">00:00:00:00</span><span style="color:var(--muted);font-size:10px">24 fps</span></div><div class="timeline"><div class="tlhead"><b>Timeline</b><button id="split">Split</button><button id="slipLeft" title="Slip source back one frame">Slip ◀</button><button id="slipRight" title="Slip source forward one frame">Slip ▶</button><button id="rollLeft" title="Roll previous edit one frame left">Roll ◀</button><button id="rollRight" title="Roll next edit one frame right">Roll ▶</button><button id="delete">Delete</button><button id="title">＋ Title</button><button id="audio">＋ Audio</button><button id="generator">＋ BG</button><button id="marker">＋ Marker <span id="markerCount">0</span></button><button id="addTrack">＋ V Track</button><button id="addAudioTrack">＋ A Track</button><button id="duplicate">Duplicate</button><button id="rippleDelete">Ripple delete</button><button id="rippleTrim">Ripple out to playhead</button><button id="ripple">Ripple Off</button><button id="snap" class="primary">Snap On</button><span class="grow"></span><button id="minus">−</button><button id="plus">＋</button><button id="fit">Fit</button></div><div class="scroll" id="scroll"><div class="ruler" id="ruler"></div><div class="tracks" id="tracks"></div><div class="playhead" id="head"></div></div></div><div class="mobilehint">Shortcuts: Space play/pause · S split · Delete remove · Ctrl/Cmd+Z undo · Ctrl/Cmd+Y redo · ←/→ step one frame. On small screens the media pool and inspector are hidden.</div></section>
+<section class="page" id="director">
+  <h2>Director · World stage</h2>
+  <p>Build and direct scenes by manipulating real objects, actors, lights and cameras. Nothing is generated from prompts: you assemble the world, block the action, animate the rig and cut camera shots yourself.</p>
+  <div class="cards director-planning">
+    <div class="card">
+      <h3>Script breakdown · planning notes only</h3>
+      <p>Paste narration or dialogue to create shot briefs. These notes never generate footage or build scene objects; you still direct every shot in the world stage below.</p>
+      <textarea id="script" rows="4" placeholder="Paste narration or dialogue. Separate beats with new lines or sentence endings…"></textarea>
+      <div class="shot-planner-controls">
+        <label class="field">Visual style <select id="style"><option value="Cinematic natural">Cinematic natural</option><option value="Documentary">Documentary</option><option value="Stylized">Stylized</option><option value="Dramatic">Dramatic</option><option value="Minimal">Minimal</option></select></label>
+        <label class="field">Camera approach <select id="camera"><option value="Wide establishing">Wide establishing</option><option value="Medium coverage">Medium coverage</option><option value="Close-up">Close-up</option><option value="Over-the-shoulder">Over-the-shoulder</option><option value="Tracking shot">Tracking shot</option></select></label>
+        <label class="field">Lighting approach <select id="light"><option value="Natural soft">Natural soft</option><option value="Golden-hour">Golden-hour</option><option value="High contrast">High contrast</option><option value="Practical interior">Practical interior</option><option value="Studio">Studio</option></select></label>
+        <button id="makeShots" class="primary">Create shot notes</button>
+      </div>
+      <div id="shotList" class="shot-list" aria-live="polite">No shot notes yet. Create notes from the script, then direct each one manually in the 3D Scene workspace.</div>
+    </div>
+  </div>
+  <div class="director-topbar">
+    <label>World <select id="worldSelect"></select></label>
+    <button id="createWorld">＋ World</button><button id="duplicateWorld">Duplicate</button><button id="deleteWorld">Delete world</button>
+    <span class="director-divider"></span>
+    <button id="addMesh">＋ Mesh</button><button id="addActor">＋ Actor rig</button><button id="addCamera">＋ Camera</button><button id="addPointLight">＋ Point light</button><button id="addSunLight">＋ Sun</button><button id="addSpotLight">＋ Spot</button>
+    <button id="importModel">Import GLB / glTF</button><input id="sceneModelInput" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden>
+    <button id="exportWorld" class="primary">Export world GLB</button><button id="exportSceneJson">Export scene JSON</button>
+  </div>
+  <div class="director-grid">
+    <aside class="director-panel">
+      <div class="panel-heading"><b>World hierarchy</b><span id="objectCount">0 objects</span></div>
+      <div id="worldTree" class="world-tree"><div class="empty">Your stage is empty. Add an actor, mesh, camera or light.</div></div>
+      <div class="hierarchy-actions"><button id="addGroup">＋ Group</button><button id="deleteObject">Delete selected</button></div>
+      <div class="panel-heading"><b>World settings</b></div>
+      <label class="field">Background <input id="worldBackground" type="color" value="#101820"></label>
+      <label class="field">Ambient light <input id="worldAmbient" type="range" min="0" max="2" step=".05" value=".55"></label>
+      <label class="check-field"><input id="worldGround" type="checkbox" checked> Ground plane</label>
+      <label class="check-field"><input id="worldFog" type="checkbox"> Atmosphere fog</label>
+    </aside>
+    <section class="director-viewport-panel">
+      <div class="viewport-toolbar">
+        <b id="viewportLabel">3D world viewport</b>
+        <span class="grow"></span>
+        <button id="toolMove" class="primary" title="Move · W">Move</button><button id="toolRotate" title="Rotate · E">Rotate</button><button id="toolScale" title="Scale · R">Scale</button>
+        <button id="toolSpace">World axes</button><button id="toolSnap" class="primary">Snap On</button>
+        <button id="viewFree" class="primary">Free view</button><button id="viewCamera">Camera view</button><button id="focusObject">Focus · F</button>
+      </div>
+      <div class="director-canvas-wrap"><canvas id="sceneCanvas" aria-label="Interactive 3D scene stage"></canvas><div id="sceneLoading" class="scene-loading">Initialising the 3D stage…</div></div>
+      <div class="viewport-foot"><span id="sceneStatus">Select an object in the hierarchy or click it in the stage.</span><span>W move · E rotate · R scale · F focus</span></div>
+      <div class="shot-timeline">
+        <div class="panel-heading"><b>Shot timeline</b><span id="shotCount">0 shots</span><button id="addSceneShot" class="primary">＋ Add camera shot to edit</button></div>
+        <div id="sceneShotTimeline" class="scene-shot-timeline"><div class="empty">Position a camera and add a shot. It will be placed as a scene clip on the main edit timeline.</div></div>
+      </div>
+    </section>
+    <aside class="director-panel director-inspector">
+      <div class="panel-heading"><b>Object inspector</b><span id="sceneObjectType">Nothing selected</span></div>
+      <label class="field">Name <input id="sceneObjectName" type="text" disabled></label>
+      <div id="jointHint" class="empty">Select a scene object or an actor joint.</div>
+      <div class="inspector-subhead">Position</div>
+      <div class="xyz-fields"><label>X<input id="scenePosX" type="number" step=".01" disabled></label><label>Y<input id="scenePosY" type="number" step=".01" disabled></label><label>Z<input id="scenePosZ" type="number" step=".01" disabled></label></div>
+      <div class="inspector-subhead">Rotation · degrees</div>
+      <div class="xyz-fields"><label>X<input id="sceneRotX" type="number" step="1" disabled></label><label>Y<input id="sceneRotY" type="number" step="1" disabled></label><label>Z<input id="sceneRotZ" type="number" step="1" disabled></label></div>
+      <div class="inspector-subhead">Scale</div>
+      <div class="xyz-fields"><label>X<input id="sceneScaleX" type="number" step=".01" min=".001" disabled></label><label>Y<input id="sceneScaleY" type="number" step=".01" min=".001" disabled></label><label>Z<input id="sceneScaleZ" type="number" step=".01" min=".001" disabled></label></div>
+      <div class="inspector-subhead">Surface / material</div>
+      <label class="field">Base colour <input id="sceneMaterialColor" type="color" value="#d4dce6" disabled></label>
+      <label class="field">Roughness <input id="sceneRoughness" type="range" min="0" max="1" step=".01" value=".62" disabled></label>
+      <label class="field">Metalness <input id="sceneMetalness" type="range" min="0" max="1" step=".01" value=".04" disabled></label>
+      <label class="check-field"><input id="sceneVisible" type="checkbox" checked disabled> Visible</label>
+      <div id="cameraInspector" hidden>
+        <div class="inspector-subhead">Camera lens</div>
+        <label class="field">Field of view <input id="sceneFov" type="number" min="5" max="120" step="1"></label>
+        <label class="field">Focus distance <input id="sceneFocus" type="number" min=".1" max="1000" step=".1"></label>
+        <label class="field">Aperture / f-stop <input id="sceneAperture" type="number" min=".7" max="32" step=".1"></label>
+      </div>
+      <div id="lightInspector" hidden>
+        <div class="inspector-subhead">Light source</div>
+        <label class="field">Intensity <input id="sceneLightIntensity" type="number" min="0" max="10000" step=".1"></label>
+        <label class="field">Light colour <input id="sceneLightColor" type="color" value="#ffffff"></label>
+      </div>
+      <div class="director-inspector-actions"><button id="applySceneInspector">Apply values</button><button id="keyframeSceneObject" class="primary">◇ Keyframe at playhead</button></div>
+    </aside>
+  </div>
+  <div class="director-shot-inspector">
+    <div class="panel-heading"><b>Selected shot direction</b><span id="selectedShotName">No shot selected</span></div>
+    <div class="shot-settings-grid">
+      <label class="field">Shot name <input id="shotName" type="text" disabled></label>
+      <label class="field">Start (seconds) <input id="shotStart" type="number" min="0" step=".04" disabled></label>
+      <label class="field">Duration (seconds) <input id="shotDuration" type="number" min=".04" step=".04" disabled></label>
+      <label class="field">Camera <select id="shotCamera" disabled></select></label>
+      <label class="field">Director notes <input id="shotNotes" type="text" disabled></label>
+      <button id="applyShotSettings" disabled>Update shot</button><button id="removeSceneShot" disabled>Remove shot</button>
+    </div>
+  </div>
+  <div class="director-note">Imported .glb / .gltf models remain editable scene objects. Export the authored world as GLB for external 3D tools. The browser stage is a real-time interactive 3D authoring viewport, not a native offline renderer.</div>
+</section>
+<section class="page" id="composite"><h2>Composite · Layers and nodes</h2><p>Professional layer compositing and a node graph are planned as two views of the same composition model.</p><div class="cards"><div class="card"><h3>Selected clip stack</h3><div class="empty" id="layers">Select a clip to inspect its effects.</div><select id="effectType"><option value="blur">Blur</option><option value="grayscale">Grayscale</option><option value="sepia">Sepia</option><option value="hue">Hue shift</option></select><button id="addFx">＋ Add effect node</button></div><div class="card"><h3>Scene options</h3><label class="field">Blend mode<select><option>Normal</option><option>Screen</option><option>Multiply</option><option>Add</option><option>Overlay</option></select></label><label class="field">Mask<select><option>None</option><option>Rectangle</option><option>Ellipse</option><option>Bezier path (planned)</option></select></label><label class="field">Space<select><option>2D layer space</option><option>3D scene graph (planned)</option></select></label></div></div></section>
+<section class="page" id="color"><h2>Color · Primary correction</h2><p>These controls adjust the current preview. Node grading, scopes, ACES/OCIO, HDR and tracked secondary corrections require the native color engine.</p><div class="cards"><div class="card"><h3>Primary controls</h3><label class="field">Exposure<input id="exposure" type="range" min="-2" max="2" step=".05" value="0"></label><label class="field">Contrast<input id="contrast" type="range" min="50" max="160" value="100"></label><label class="field">Saturation<input id="saturation" type="range" min="0" max="180" value="100"></label><label class="field">Temperature<input id="temperature" type="range" min="-50" max="50" value="0"></label></div><div class="card"><h3>Looks</h3><button data-look="none">Neutral</button> <button data-look="cinema">Cinema</button> <button data-look="warm">Warm</button> <button data-look="mono">Mono</button></div></div></section>
+<section class="page" id="audioPage"><h2>Audio · Sound post</h2><p>Clip gain, pan and mute are stored in the project. A sample-accurate DAW engine, buses, automation, ADR, surround and VST/AU hosting are planned.</p><div class="cards"><div class="card"><h3>Selected clip</h3><label class="field">Gain dB<input id="gain" type="range" min="-48" max="12" value="0"></label><label class="field">Pan<input id="pan" type="range" min="-100" max="100" value="0"></label><label class="field">Mute<input id="mute" type="checkbox"></label></div><div class="card"><h3>Quick actions</h3><button id="fadeIn">Add fade-in marker</button> <button id="fadeOut">Add fade-out marker</button></div></div></section>
+<section class="page" id="deliver"><h2>Deliver · Export</h2><p>Render a real-time video master using this browser's Canvas Capture and MediaRecorder APIs. MP4 is selected where the browser exposes an MP4 recorder; otherwise WebM is used. The project package includes the project manifest and imported source media.</p><div class="cards"><div class="card"><h3>Video master</h3><label class="field">Frame rate<select id="renderFps"><option value="24">24 fps</option><option value="25">25 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></label><button class="primary" id="renderWebm">Render video master</button><progress id="renderProgress" value="0" max="1" hidden></progress><div id="renderLabel" class="empty">Rendering runs in real time; keep this tab open and active.</div><div class="notice">This exports WebM, not MP4/ProRes/DNx. Audio export currently mixes imported audio-track assets. Embedded audio in source video clips and advanced transitions are not included.</div></div><div class="card"><h3>Editable project package</h3><p>Save the project and all imported media in a portable ZIP package. This is a backup/interchange package, not an NLE interchange standard.</p><button class="primary" id="save2">Download project + media ZIP</button><p style="font-size:11px;color:var(--muted)">Browser-local autosave is also available through Save. ZIP import supports packages created by this prototype.</p></div></div></section>
+<section class="page" id="scene"><h2>3D Scene Director</h2><p>Direct physical scene objects, cameras, lights and character poses. Animate the world with keyframes, then add a camera-rendered take to the edit timeline.</p><div id="sceneDirector"></div></section></main>
+<aside class="inspector"><div class="heading">Inspector <span id="selectedName" style="color:var(--orange)">No selection</span></div><div class="section"><div class="heading" style="padding-left:0">Transform</div><label class="field">Position X<input id="x" type="number" value="0"></label><label class="field">Position Y<input id="y" type="number" value="0"></label><label class="field">Scale<input id="scaleVal" type="number" value="100"></label><label class="field">Rotation<input id="rotation" type="number" value="0"></label><label class="field">Opacity<input id="opacity" type="range" min="0" max="100" value="100"></label></div><div class="section"><div class="heading" style="padding-left:0">Timing</div><label class="field">Start sec<input id="clipStart" type="number" min="0" step=".04"></label><label class="field">Duration<input id="clipDur" type="number" min=".25" step=".04"></label><label class="field">Speed<input id="speed" type="number" min=".1" max="16" step=".1" value="1"></label><div class="btnrow"><button id="keyframe">◇ Add keyframe</button><button id="reset">Reset</button></div>
+<label class="field">Keyframe interpolation <select id="keyframeInterpolation">
+  <option value="linear">Linear</option>
+  <option value="hold">Hold</option>
+  <option value="ease-in">Ease in</option>
+  <option value="ease-out">Ease out</option>
+  <option value="ease-in-out">Ease in and out</option>
+  <option value="smoothstep">Smoothstep</option>
+</select></label></div><div class="section"><div class="heading" style="padding-left:0">Text and composite</div><label class="field">Text<input id="clipText" type="text" value=""></label><label class="field">Font size<input id="fontSize" type="number" min="10" max="240" value="64"></label><label class="field">Font<input id="fontFamily" type="text" value="Arial"></label><label class="field">Text colour<input id="fontColor" type="color" value="#ffffff"></label><label class="field">Blend mode<select id="blendMode"><option value="source-over">Normal</option><option value="screen">Screen</option><option value="multiply">Multiply</option><option value="lighter">Add</option><option value="overlay">Overlay</option></select></label></div><div class="section"><div class="heading" style="padding-left:0">Effects</div><div class="empty" id="effects">No effects on selected clip.</div><div id="fxList" class="empty">No effects added.</div><select id="effectTypeInspector"><option value="blur">Blur</option><option value="grayscale">Grayscale</option><option value="sepia">Sepia</option><option value="hue">Hue shift</option></select><button id="addFx2">＋ Add effect</button></div></aside>
+</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="./app.mjs"></script></body></html>
