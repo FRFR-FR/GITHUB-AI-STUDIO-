@@ -293,7 +293,7 @@ function selectClip(id) {
 function renderInspector() {
   const clip = state.project.clips.find(item => item.id === state.selected);
   $("#selectedName").textContent = clip ? clip.name : "No selection";
-  const controls = ["x", "y", "scaleVal", "rotation", "opacity", "clipStart", "clipDur", "speed", "gain", "pan", "mute", "clipText", "fontSize", "fontFamily", "fontColor"];
+  const controls = ["x", "y", "scaleVal", "rotation", "opacity", "clipStart", "clipDur", "speed", "gain", "pan", "mute", "clipText", "fontSize", "fontFamily", "fontColor", "keyframe", "keyframeInterpolation"];
   for (const id of controls) {
     const el = $("#" + id);
     if (el) el.disabled = !clip;
