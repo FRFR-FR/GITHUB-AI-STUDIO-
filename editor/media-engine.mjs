@@ -11,6 +11,7 @@ export class MediaEngine {
     this.assets = new Map();
     this.audioContext = null;
     this.audioNodes = [];
+    this.videoAudioGraphs = new Map();
     this.playing = false;
     this.lastTime = -1;
     this.sceneCanvas = null;
@@ -161,6 +162,67 @@ export class MediaEngine {
     });
   }
 
+  async prepareVideoAudio(project, exportDestination = null) {
+    const ctx = await this.ensureAudioContext();
+    const videoIds = new Set((project.clips || [])
+      .filter(clip => clip.kind === "video" && clip.assetId)
+      .map(clip => clip.assetId));
+
+    for (const id of videoIds) {
+      const asset = this.assets.get(id);
+      if (!asset?.element || asset.type !== "video") continue;
+      try {
+        let graph = this.videoAudioGraphs.get(id);
+        if (!graph) {
+          const source = ctx.createMediaElementSource(asset.element);
+          const gain = ctx.createGain();
+          const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+          gain.gain.value = 0;
+          source.connect(gain);
+          let output = gain;
+          if (pan) {
+            gain.connect(pan);
+            output = pan;
+          }
+          output.connect(ctx.destination);
+          asset.element.muted = false;
+          graph = { source, gain, pan, output, exportDestinations: new Set() };
+          this.videoAudioGraphs.set(id, graph);
+        }
+        if (exportDestination && !graph.exportDestinations.has(exportDestination)) {
+          graph.output.connect(exportDestination);
+          graph.exportDestinations.add(exportDestination);
+        }
+      } catch (error) {
+        this.onStatus("Embedded audio is unavailable for " + asset.name + ": " + error.message);
+      }
+    }
+  }
+
+  _syncVideoAudio(project, time, playing) {
+    const ctx = this.audioContext;
+    if (!ctx || ctx.state === "closed") return;
+    const now = ctx.currentTime;
+    for (const graph of this.videoAudioGraphs.values()) {
+      graph.gain.gain.setTargetAtTime(0, now, 0.015);
+    }
+    if (!playing) return;
+
+    for (const clip of activeClips(project, time, ["video"])) {
+      const track = project.tracks.find(item => item.id === clip.trackId);
+      if (clip.mute || track?.muted || track?.hidden) continue;
+      const graph = this.videoAudioGraphs.get(clip.assetId);
+      if (!graph) continue;
+
+      const local = Math.max(0, time - clip.start);
+      let level = dbToGain(Number(clip.gain || 0));
+      if (clip.fadeIn) level *= clamp(local / Math.max(0.001, Number(clip.fadeIn)), 0, 1);
+      if (clip.fadeOut) level *= clamp((clip.duration - local) / Math.max(0.001, Number(clip.fadeOut)), 0, 1);
+      graph.gain.gain.setTargetAtTime(level, now, 0.015);
+      if (graph.pan) graph.pan.pan.setTargetAtTime(clamp(Number(clip.pan || 0) / 100, -1, 1), now, 0.015);
+    }
+  }
+
   render(project, time, playing = false) {
     this.lastProject = project;
     this.lastTime = time;
@@ -244,6 +306,7 @@ export class MediaEngine {
     }
     if (!videoClips.length) this._drawEmpty(ctx, width, height);
     ctx.restore();
+    this._syncVideoAudio(project, time, playing);
     this.lastTime = time;
   }
 
@@ -273,6 +336,7 @@ export class MediaEngine {
   async startPlayback(project, fromTime = 0) {
     this.playing = true;
     const ctx = await this.ensureAudioContext();
+    await this.prepareVideoAudio(project);
     await this._scheduleAudio(project, fromTime, ctx.destination, ctx.currentTime + 0.06);
   }
 
@@ -347,6 +411,7 @@ export class MediaEngine {
     const stream = this.canvas.captureStream(fps);
     const ctx = await this.ensureAudioContext();
     const audioDestination = ctx.createMediaStreamDestination();
+    await this.prepareVideoAudio(project, audioDestination);
     const audioClips = project.clips.filter(clip => clip.kind === "audio" && clip.assetId &&
       !clip.mute && !project.tracks.find(track => track.id === clip.trackId)?.muted);
     const prepared = [];
@@ -430,6 +495,12 @@ export class MediaEngine {
         try { source.stop(); } catch {}
         try { source.disconnect(); } catch {}
       }
+      for (const graph of this.videoAudioGraphs.values()) {
+        if (graph.exportDestinations.has(audioDestination)) {
+          try { graph.output.disconnect(audioDestination); } catch {}
+          graph.exportDestinations.delete(audioDestination);
+        }
+      }
       for (const track of stream.getTracks()) track.stop();
     }
     return new Blob(chunks, { type: mimeType });
@@ -438,6 +509,9 @@ export class MediaEngine {
   stop() {
     this.playing = false;
     this.stopAudioNodes();
+    if (this.audioContext && this.audioContext.state !== "closed") {
+      for (const graph of this.videoAudioGraphs.values()) graph.gain.gain.setTargetAtTime(0, this.audioContext.currentTime, 0.01);
+    }
     for (const asset of this.assets.values()) if (asset.type === "video" && asset.element) asset.element.pause();
   }
 
@@ -445,6 +519,12 @@ export class MediaEngine {
     this.stop();
     for (const asset of this.assets.values()) if (asset.url) URL.revokeObjectURL(asset.url);
     this.assets.clear();
+    for (const graph of this.videoAudioGraphs.values()) {
+      try { graph.source.disconnect(); } catch {}
+      try { graph.gain.disconnect(); } catch {}
+      try { graph.pan?.disconnect(); } catch {}
+    }
+    this.videoAudioGraphs.clear();
     if (this.audioContext && this.audioContext.state !== "closed") this.audioContext.close().catch(() => {});
   }
 }
