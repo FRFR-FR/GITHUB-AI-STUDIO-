@@ -315,7 +315,7 @@ This section supersedes the earlier "initial browser shell only" status notes ab
 1. Native desktop packaging and filesystem/media permission model.
 2. Native media demux/decode, frame scheduler, proxies, optimized media, cache and deterministic renderer.
 3. MP4/H.264, H.265, AV1, ProRes and DNx render paths subject to encoder and licence checks.
-4. Embedded source-video audio, sample-accurate audio timeline, buses, automation, EQ/dynamics, loudness and surround.
+4. Sample-accurate audio timeline, buses, automation, EQ/dynamics, loudness and surround. Embedded source-video audio is now routed through the browser Web Audio graph for preview and master capture where supported.
 5. Ripple insert/overwrite, roll/slip/slide, multicam sync, compound timelines, nested sequences and interchange adapters.
 6. Full node compositor, masks, rotoscoping, chroma key, planar/3D tracking, particles, motion graph editor and expressions.
 7. 3D scene graph, geometry, materials, imported models, lights, world environments, virtual cameras, camera/lens controls and DOF.
@@ -336,3 +336,12 @@ This section supersedes the earlier "initial browser shell only" status notes ab
 A browser WebGL scene-authoring workspace is now included in the development branch. It allows direct manipulation of scene objects through viewport transform gizmos, camera orbit controls, object/material/light/camera properties, basic procedural character articulation, imported GLB animation clip playback, GLB/GLTF import/export, keyframed shot takes and insertion of those takes as clips in the main timeline. The existing Canvas renderer invokes the authored scene take at the active timeline time, so a take can be composited into a browser WebM render without generated video frames.
 
 This remains an experimental browser scene engine. It is not a replacement for a native GPU renderer, full character-rigging suite, inverse kinematics, mocap retargeting/cleanup, volumetric/advanced lighting, physically based camera/lens simulation, deterministic offline frame rendering or a professional interchange pipeline. Imported model persistence depends on browser IndexedDB. The scene engine currently loads Three.js modules from a pinned CDN release and therefore requires network access the first time it is opened.
+
+
+### Browser editor completion pass (2026-12-10)
+
+The browser delivery now restores the script-breakdown controls as an explicitly non-generative shot-notes tool, exposes linear/hold/ease-in/ease-out/ease-in-out/smoothstep interpolation in the clip inspector, and validates every static app-level DOM selector plus all shipped ES-module syntax. Embedded audio from video assets is mixed via a Web Audio media-element source into preview and the master recording stream on compatible browsers. The project remains local-first.
+
+A GitHub Pages deployment workflow publishes only the `editor/` static application, with a root redirect to the editor. The repository must have Pages set to **GitHub Actions** once in Settings before the public site is live. This deployment does not add user accounts, server-side project storage or collaboration.
+
+These additions improve the browser MVP but do not remove the native-engine and advanced-compositing limits in the still-planned list above. No commercial-editor parity claim is made.
