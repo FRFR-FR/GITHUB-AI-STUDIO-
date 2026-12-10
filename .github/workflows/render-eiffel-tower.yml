@@ -1,0 +1,136 @@
+name: Render Eiffel Tower documentary
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "scripts/render_eiffel_tower.py"
+      - ".github/workflows/render-eiffel-tower.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  render-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: \${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out documentary renderer
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install Pillow requests
+
+      - name: Build the 180-second image-only documentary
+        run: python scripts/render_eiffel_tower.py --output-dir dist/eiffel-tower
+
+      - name: Prepare the public site
+        run: |
+          rm -rf _site
+          mkdir -p _site/editor _site/documentaries/eiffel-tower
+          cp -R editor/. _site/editor/
+          cp -R dist/eiffel-tower/. _site/documentaries/eiffel-tower/
+          cat > _site/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="theme-color" content="#19120f">
+            <title>GITHUB Editor · Eiffel Tower Documentary</title>
+            <style>
+              body{margin:0;background:#19120f;color:#f7f0e3;font:16px/1.6 system-ui,sans-serif}
+              main{max-width:980px;margin:8vh auto;padding:28px}
+              h1{font:700 clamp(30px,5vw,52px)/1.08 Georgia,serif}
+              p{color:#ead9b9;max-width:720px}
+              a{display:inline-block;margin:12px 12px 0 0;padding:12px 16px;border:1px solid #d66b2c;border-radius:7px;color:#fffaf0;text-decoration:none}
+              a.primary{background:#d66b2c;color:#19120f;font-weight:800}
+            </style>
+          </head>
+          <body><main>
+            <p>GITHUB EDITOR · DOCUMENTARY PROJECT</p>
+            <h1>The Eiffel Tower<br>How an idea became an icon</h1>
+            <p>A three-minute, image-only visual documentary. The editable project contains 120 imported image layers, each used on the timeline; there are no imported video clips.</p>
+            <a class="primary" href="./documentaries/eiffel-tower/">Watch the documentary</a>
+            <a href="./editor/">Open GITHUB Editor</a>
+          </main></body></html>
+          EOF
+          cat > _site/documentaries/eiffel-tower/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+            <meta name="theme-color" content="#19120f">
+            <title>The Eiffel Tower · Visual Documentary</title>
+            <style>
+              *{box-sizing:border-box}body{margin:0;background:#19120f;color:#f7f0e3;font:15px/1.6 system-ui,sans-serif}
+              main{max-width:1120px;margin:0 auto;padding:28px 20px 56px}
+              h1{font:700 clamp(30px,5vw,56px)/1.05 Georgia,serif;margin:8px 0 12px}
+              p{color:#ead9b9}video{width:100%;height:auto;background:#080604;border:1px solid #8d5c3c;border-radius:10px;margin:20px 0}
+              a{color:#f2c26d;margin-right:20px}small{color:#b9a58b}
+            </style>
+          </head>
+          <body><main>
+            <small>GITHUB EDITOR · 3-MINUTE VISUAL DOCUMENTARY</small>
+            <h1>The Eiffel Tower</h1>
+            <p>How an idea became an icon · 1884–1909</p>
+            <video controls playsinline preload="metadata" poster="./preview.jpg">
+              <source src="./eiffel-tower-documentary.mp4" type="video/mp4">
+            </video>
+            <p><a href="./eiffel-tower-documentary.mp4" download>Download the MP4</a>
+               <a href="./eiffel-tower-editable-project.zip" download>Download the editable GITHUB Editor project (120 image assets)</a>
+               <a href="./narration.txt">Voice-over script</a></p>
+            <p><a href="./sources-and-credits.txt">Sources and image credits</a> ·
+               <a href="./assets_manifest.json">Full asset manifest</a> ·
+               <a href="../../editor/">Open GITHUB Editor</a></p>
+          </main></body></html>
+          EOF
+          touch _site/.nojekyll
+
+      - name: Upload downloadable build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: eiffel-tower-documentary-deliverables
+          path: dist/eiffel-tower/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages bundle
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Publish documentary and editor
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Summarize deliverables
+        run: |
+          echo "## Eiffel Tower documentary" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Duration: 180 seconds" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Format: 1280x720, 24 fps, H.264 MP4" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Imported image assets: 120" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Timeline image clips: 120 (all assets used)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Imported video clips: 0" >> "$GITHUB_STEP_SUMMARY"
