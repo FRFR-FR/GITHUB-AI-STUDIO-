@@ -2,6 +2,17 @@
 
 Serve the repository over localhost (do not open the ES-module app directly as a `file://` URL). From the repository root, run `python -m http.server 8000`, then open `http://localhost:8000/editor/` in a current desktop Chrome or Edge browser. No package manager or external runtime installation is required.
 
+## Public browser editor
+
+The source repository is public. After the repository's **Settings → Pages → Build and deployment → Source** is set to **GitHub Actions**, the deployment workflow publishes the editor at:
+
+https://frfr-fr.github.io/GITHUB-AI-STUDIO-/
+
+The workflow runs the HTML/DOM-selector checks and Node unit tests before publishing. It deploys the `editor/` directory as a static site. The root page redirects into the editor.
+
+The editor runs in the visitor's browser. Imported files, autosaves and project data are local to that browser; the public site does not provide shared accounts, server storage or cloud collaboration. Use **Download project + media ZIP** to move a project between devices.
+
+
 ## Working in this version
 
 1. Click **Import** to add local video, image and audio files.
@@ -12,7 +23,7 @@ Serve the repository over localhost (do not open the ES-module app directly as a
 6. Use **＋ Title** for an editable text layer or **＋ BG** for a generated colour background.
 7. Director notes turn script lines into planning briefs only. They do not generate scene objects, images or footage. Use the 3D Scene workspace to build and direct the actual world, then record a shot take.
 8. Color controls apply basic preview filters to the selected clip. Composite controls provide a small set of real-time canvas filter nodes.
-9. Audio clips play through the Web Audio API with clip gain, pan, mute and fade-in/fade-out.
+9. Imported audio clips play through the Web Audio API with clip gain, pan, mute and fade-in/fade-out. Embedded audio from video clips is also routed through Web Audio for preview and master recording on browsers that support MediaElementAudioSourceNode.
 10. Save stores the project and imported media in this browser's IndexedDB. Autosave also runs after edits.
 11. **Download project + media ZIP** creates a portable, uncompressed ZIP package containing `project.json` and the imported original media. The current safety cap is 1 GB.
 12. **Open** can reopen that ZIP package or a project JSON. JSON files without bundled media may require the original files to be re-imported.
@@ -47,7 +58,7 @@ The procedural character creator is a stylized articulated mannequin, not a phot
 
 - Browser output is MP4 only when `MediaRecorder.isTypeSupported()` reports a usable MP4 codec; otherwise it falls back to WebM. This does not provide ProRes or DNx output, deterministic offline rendering, or a guaranteed MP4 codec on every browser.
 - Export records in real time, so a 10-minute timeline requires approximately 10 minutes of active rendering. Playback and frame pacing depend on the browser, device and media decoders.
-- Audio tracks are mixed in the export. Audio embedded inside imported video files is currently muted/not mixed.
+- Export mixes imported audio tracks and routes embedded video audio through Web Audio when supported. Codec, decoder, media-element audio capture and timing behaviour vary by browser; verify the exported file before publishing.
 - This is not yet a professional frame-accurate playback/rendering engine. Timeline positions and edit commands are quantized to the sequence frame rate, but browser playback and MediaRecorder are not a deterministic frame renderer.
 - Supported browser effects are simple Canvas 2D filters: blur, grayscale, sepia and hue shift, plus basic exposure/contrast/saturation/temperature, opacity, transform and blend mode. This is not equivalent to a GPU node compositor.
 - Keyframes support linear/hold interpolation for transform and opacity values. A graph editor, Bézier interpolation and expressions are not implemented.
