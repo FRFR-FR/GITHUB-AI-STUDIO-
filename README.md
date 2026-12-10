@@ -31,16 +31,26 @@ The default prompt is tailored to the attached 3D office scene: subtle head turn
 
 ## Unified editing application
 
-The editor is being added as a separate module; the existing AI generation workflow is preserved.
+The browser-based **GITHUB Editor** is included in this public repository. The source is available to anyone, and the live browser build is published through GitHub Pages after Pages is enabled for this repository.
 
-- [Open the editor prototype source](editor/index.html) (run it through a local HTTP server as described in the editor guide).
-- [Downloadable editor MVP](https://github.com/FRFR-FR/GITHUB-AI-STUDIO-/actions) (open the latest successful **Editor prototype checks** run and download the `github-editor-mvp` artifact).
-- [Editor implementation guide and staged product specification](docs/EDITOR_ARCHITECTURE.md)
-- [Editor prototype usage and limitations](editor/README.md)
+- **Editor URL:** https://frfr-fr.github.io/GITHUB-AI-STUDIO-/
+- **Editor source:** [editor/index.html](editor/index.html)
+- **Editor guide:** [editor/README.md](editor/README.md)
+- **Technical specification and capability boundaries:** [docs/EDITOR_ARCHITECTURE.md](docs/EDITOR_ARCHITECTURE.md)
 
-The current editor is a functional browser MVP, not yet a finished professional NLE. It supports local video/image/audio import, canvas-based video preview, direct WebGL 3D scene authoring, multi-track timeline editing (move, trim, split, delete, ripple-delete and duplicate), frame-quantized edit positions, track controls, text/background generators, basic effects and colour filters, transform keyframes, audio-track playback/mixing, local autosave, project ZIP backup/restore, manual 3D scene direction with camera/light/object/character controls and editable shot takes, Director shot notes (planning only; scenes are manually authored in the 3D Scene workspace) and real-time WebM export through browser MediaRecorder.
+### One-time Pages setup
 
-It provides MP4 only when the browser reports a compatible MediaRecorder codec, with WebM fallback; it does **not** yet provide ProRes/DNx output or deterministic native rendering, embedded source-video audio mixing, a professional node compositor, native 3D world engine and deterministic virtual-camera rendering, multicam, advanced grading/HDR, rotoscoping, tracking, plugin hosting, cloud collaboration or AI shot generation. The exact shipped scope and limitations are documented in [the editor guide](editor/README.md) and [the technical roadmap](docs/EDITOR_ARCHITECTURE.md).
+In the repository, open **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**. The `Publish GITHUB Editor` workflow then validates the editor and publishes it on pushes to `main`. The editor URL above becomes available after the first successful deployment. The repository itself is already public; this one-time Pages setting is needed for the hosted browser launch link.
+
+### Current browser-editor capabilities
+
+The browser editor includes a multi-track timeline for local video, image and audio, timeline clip moves/trims/splits/slips/rolls/ripple trimming and deletes, track controls, titles and background layers, clip effects and basic colour controls, transform keyframes with linear/hold/easing interpolation, undo/redo, local autosave, portable project-plus-media ZIP backup, an editable Three.js world stage with cameras/lights/materials and a basic articulated actor, imported GLB/GLTF models and authored shot takes. Script breakdown creates planning notes only; every world and shot is still manually assembled and directed.
+
+Imported audio clips and embedded audio from imported video clips are routed through the browser Web Audio graph for preview and master recording when the browser supports the necessary media APIs. The master render uses real-time Canvas capture and MediaRecorder; MP4 is selected only when the browser reports a compatible recorder format, otherwise the export is WebM.
+
+### Important limits
+
+This is a substantial browser editing prototype, not full feature parity with DaVinci Resolve, After Effects, CapCut or Dinoctor. It is not a native deterministic media engine. ProRes/DNx and guaranteed codec selection, proxy/transcode management, sample-accurate audio automation and buses, full node compositing, masks/rotoscoping/tracking, ACES/HDR colour management, advanced scopes and grading, multicam, advanced rigging/IK/mocap retargeting, volumetric rendering, plugin hosting, cloud collaboration and shared cloud project storage are not implemented. Some features depend on browser and device support. Project data and imported media remain in the user's local browser unless the user explicitly exports a package; the Pages site does not upload them.
 
 ## Limits
 Kaggle free GPU capacity and account quotas are limited; jobs may queue or fail when no free accelerator is available. A working setup does not guarantee a completed generation. Start with one video, then increase batch sizes gradually. A 100-asset batch will likely need repeated sessions and depends on free quota availability.
