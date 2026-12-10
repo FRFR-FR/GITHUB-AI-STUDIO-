@@ -19,11 +19,11 @@ FRAMES_PER_SCENE = FPS * SCENE_SECONDS
 USER_AGENT = "GITHUB-AI-STUDIO-EiffelDocumentary/2.0 (https://github.com/FRFR-FR/GITHUB-AI-STUDIO-)"
 
 SCENES = [
-    {"title":"Paris before the tower","query":["Paris Champ de Mars 19th century photograph","Paris 1880s city view photograph"],"narration":"In the late nineteenth century, Paris was preparing to celebrate a century since the French Revolution. The city was about to become the stage for an international exhibition of industry, invention and modern life."},
+    {"title":"The Champ de Mars becomes the site","query":["Champ-de-Mars Exposition 1889 construction photograph","Champ de Mars Eiffel Tower construction 1887"],"narration":"In the late nineteenth century, Paris was preparing to celebrate a century since the French Revolution. The city was about to become the stage for an international exhibition of industry, invention and modern life."},
     {"title":"The 1889 World's Fair","query":["Exposition Universelle 1889 Paris photograph","Exposition universelle de 1889 Champ de Mars photographie"],"narration":"The Exposition Universelle of 1889 needed a centrepiece. The organisers wanted a monumental entrance and a structure that would announce France's industrial ambition to visitors from around the world."},
-    {"title":"The 300-metre ambition","query":["Tour Eiffel projet 1884 dessin original","Eiffel Tower 300 metres original project drawing"],"narration":"The proposed challenge was extraordinary: a metal tower around three hundred metres high. It would be far taller than any structure of its kind, and it demanded a new approach to engineering at a scale never attempted before."},
-    {"title":"The first engineering concept","query":["Maurice Koechlin 1884 Eiffel Tower sketch","Koechlin Nouguier Tour Eiffel croquis 1884"],"narration":"The idea emerged inside Eiffel's engineering company. Engineers Émile Nouguier and Maurice Koechlin developed an initial concept in 1884. Koechlin's surviving drawing shows the early thinking behind the great iron structure."},
-    {"title":"Architecture refines the proposal","query":["Stephen Sauvestre Eiffel Tower project 1884 drawing","Tour Eiffel projet Sauvestre 1884"],"narration":"Architect Stephen Sauvestre refined the engineers' proposal. His work helped turn a stark engineering concept into the recognisable design, with arches and platforms that gave the tower a distinctive architectural character."},
+    {"title":"The 300-metre ambition","query":["Tour Eiffel 300 metres project historical illustration","Tour de 300 mètres Eiffel 1884 drawing"],"narration":"The proposed challenge was extraordinary: a metal tower around three hundred metres high. It would be far taller than any structure of its kind, and it demanded a new approach to engineering at a scale never attempted before."},
+    {"title":"The first engineering concept","query":["Eiffel Tower original 1884 project Koechlin sketch","Tour Eiffel projet 1884 dessin"],"narration":"The idea emerged inside Eiffel's engineering company. Engineers Émile Nouguier and Maurice Koechlin developed an initial concept in 1884. Koechlin's surviving drawing shows the early thinking behind the great iron structure."},
+    {"title":"Architecture refines the proposal","query":["Tour Eiffel project drawings 1884 1887","Eiffel Tower construction engineering drawings 1887"],"narration":"Architect Stephen Sauvestre refined the engineers' proposal. His work helped turn a stark engineering concept into the recognisable design, with arches and platforms that gave the tower a distinctive architectural character."},
     {"title":"Gustave Eiffel backs the project","query":["Gustave Eiffel portrait Nadar","Gustave Eiffel portrait photograph"],"narration":"Gustave Eiffel backed the proposal and his company took responsibility for developing and building it. The project drew on the firm's experience with iron bridges, large structures and precision metalwork."},
     {"title":"The site at Champ de Mars","query":["Champ de Mars Paris 1880s photograph","Champ de Mars Exposition 1889 historical photograph"],"narration":"The tower would rise on the Champ de Mars, a broad open space beside the Seine. The site was chosen to anchor the exhibition grounds and create a dramatic approach to the fair."},
     {"title":"Foundations below ground","query":["Tour Eiffel fondations caissons Durandelle 1887","Eiffel Tower foundation caissons 1887 photograph"],"narration":"Construction began in January 1887. The four enormous supports required carefully prepared foundations. On the side close to the river, builders used compressed-air caissons to work in difficult ground conditions."},
@@ -62,9 +62,18 @@ def commons_candidates(session: requests.Session, query: str):
     pages=response.json().get("query",{}).get("pages",{})
     return sorted(pages.values(),key=lambda p:p.get("index",999999))
 
+FALLBACK_QUERIES = [
+    "Eiffel Tower under construction historical photograph",
+    "Tour Eiffel construction 1887 1888 photograph",
+    "Eiffel Tower Exposition Universelle 1889 historical photograph",
+    "Louis Emile Durandelle Eiffel Tower construction",
+    "Champ de Mars Eiffel Tower 1889 archival photograph"
+]
+
 def fetch_one_for_scene(session, scene, used_titles, used_hashes, output_path):
     errors=[]
-    for query in scene["query"]:
+    queries=list(scene["query"])+FALLBACK_QUERIES
+    for query in queries:
         try:
             candidates=commons_candidates(session,query)
         except Exception as exc:
@@ -75,6 +84,8 @@ def fetch_one_for_scene(session, scene, used_titles, used_hashes, output_path):
             if not title or title in used_titles:
                 continue
             if re.search(r"\.(svg|pdf|djvu|gif)$",title,re.I):
+                continue
+            if re.search(r"\b(?:19[5-9]\d|20\d\d)\b",title):
                 continue
             info_list=page.get("imageinfo") or []
             if not info_list:
@@ -87,7 +98,7 @@ def fetch_one_for_scene(session, scene, used_titles, used_hashes, output_path):
             mime=info.get("mime","")
             if mime not in ("image/jpeg","image/png","image/webp","image/tiff"):
                 continue
-            if int(info.get("width",0))<1000 or int(info.get("height",0))<600:
+            if int(info.get("width",0))<700 or int(info.get("height",0))<450:
                 continue
             url=info.get("thumburl") or info.get("url")
             if not url:
@@ -123,7 +134,7 @@ def fetch_one_for_scene(session, scene, used_titles, used_hashes, output_path):
                 continue
         time.sleep(0.2)
     raise RuntimeError("No unique, high-resolution, public-domain/CC image found for '%s'. Searches: %s. Errors: %s" %
-                       (scene["title"],scene["query"],errors[-3:]))
+                       (scene["title"],queries,errors[-3:]))
 
 def motion_for(index):
     # Each image gets a different slow camera move; no visual elements are added.
