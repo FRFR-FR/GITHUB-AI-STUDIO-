@@ -40,7 +40,7 @@ The browser-based **GITHUB Editor** is included in this public repository. The s
 
 ### One-time Pages setup
 
-In the repository, open **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**. The `Publish GITHUB Editor` workflow then validates the editor and publishes it on pushes to `main`. The editor URL above becomes available after the first successful deployment. The repository itself is already public; this one-time Pages setting is needed for the hosted browser launch link.
+In the repository, open **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**. The `Publish GITHUB Editor` workflow then validates the editor and publishes it on pushes to `main`. The editor URL above becomes available after the first successful deployment. After choosing GitHub Actions, open **Actions → Publish GITHUB Editor → Run workflow** once to perform the first deployment; later pushes to `main` publish automatically. The repository itself is already public; this one-time Pages setting is needed for the hosted browser launch link.
 
 ### Current browser-editor capabilities
 
