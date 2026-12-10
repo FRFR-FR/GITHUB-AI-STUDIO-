@@ -227,8 +227,9 @@ test("slip edit changes source in without moving the timeline clip", () => {
   assert.ok(Math.abs(clip.sourceIn-1/24)<1e-10);
 });
 
-test("roll trim moves the shared edit point and preserves the combined duration", () => {
+test("roll trim moves an adjacent edit point and preserves the combined duration", () => {
   const p=fixture();
+  p.clips.find(item=>item.id==="two").start=10;
   const pair=rollTrim(p,"one","two",1);
   assert.equal(pair.left.duration,11);
   assert.equal(pair.right.start,11);
@@ -237,9 +238,14 @@ test("roll trim moves the shared edit point and preserves the combined duration"
   assert.equal(pair.left.duration+pair.right.duration,15);
 });
 
-test("roll trim rejects non-adjacent clips", () => {
+test("roll trim rejects clips on different tracks", () => {
   const p=fixture();
   assert.throws(()=>rollTrim(p,"one","sound",1),/same track/);
+});
+
+test("roll trim rejects non-adjacent clips on the same track", () => {
+  const p=fixture();
+  assert.throws(()=>rollTrim(p,"one","two",1),/adjacent clips/);
 });
 
 test("slip edit rejects a locked track", () => {
