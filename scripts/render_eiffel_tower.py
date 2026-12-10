@@ -208,10 +208,10 @@ def fetch_osm_map():
     width,height=1024,768
     left=cx-width/2; top=cy-height/2
     x0=math.floor(left/256); y0=math.floor(top/256)
-    mosaic=Image.new("RGB",(4*256,3*256),(235,231,221))
+    mosaic=Image.new("RGB",(5*256,4*256),(235,231,221))
     session=requests.Session()
-    for yy in range(3):
-        for xx in range(4):
+    for yy in range(4):
+        for xx in range(5):
             url="https://tile.openstreetmap.org/%d/%d/%d.png"%(zoom,x0+xx,y0+yy)
             res=session.get(url,headers=HEADERS,timeout=35)
             res.raise_for_status()
