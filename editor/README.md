@@ -8,7 +8,7 @@ The source repository is public. After the repository's **Settings → Pages →
 
 https://frfr-fr.github.io/GITHUB-AI-STUDIO-/
 
-The workflow runs the HTML/DOM-selector checks and Node unit tests before publishing. It deploys the `editor/` directory as a static site. The root page redirects into the editor.
+The workflow runs the HTML/DOM-selector checks and Node unit tests before publishing. It deploys the `editor/` directory as a static site. The root page redirects into the editor. For the first publication, enable GitHub Actions under repository **Settings → Pages**, then use **Actions → Publish GITHUB Editor → Run workflow** once. Later commits to `main` publish automatically.
 
 The editor runs in the visitor's browser. Imported files, autosaves and project data are local to that browser; the public site does not provide shared accounts, server storage or cloud collaboration. Use **Download project + media ZIP** to move a project between devices.
 
