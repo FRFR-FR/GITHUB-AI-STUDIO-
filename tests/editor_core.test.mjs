@@ -200,6 +200,24 @@ test("keyframe easing curves shape the interpolation between keys", () => {
   assert.equal(interpolateKeyframes(easeOut,"x",.5),75);
 });
 
+test("all exposed keyframe interpolation modes evaluate deterministically", () => {
+  const values = {
+    linear: 25,
+    hold: 0,
+    "ease-in": 6.25,
+    "ease-out": 43.75,
+    "ease-in-out": 15.625,
+    smoothstep: 15.625
+  };
+  for (const [interpolation, expected] of Object.entries(values)) {
+    const clip = { keyframes:[
+      {time:0,x:0,interpolation},
+      {time:1,x:100}
+    ]};
+    assert.equal(interpolateKeyframes(clip,"x",.25), expected, interpolation);
+  }
+});
+
 
 test("slip edit changes source in without moving the timeline clip", () => {
   const p=fixture();
