@@ -31,8 +31,8 @@ def main():
     p.add_argument("--wait-minutes", type=int, default=330)
     p.add_argument("--output-dir", required=True)
     a = p.parse_args()
-    if not os.getenv("KAGGLE_KEY"):
-        raise SystemExit("Add KAGGLE_KEY in GitHub Actions secrets.")
+    if not (os.getenv("KAGGLE_API_TOKEN") or os.getenv("KAGGLE_KEY")):
+        raise SystemExit("Add KAGGLE_API_TOKEN or KAGGLE_KEY in GitHub Actions secrets.")
     username = os.getenv("KAGGLE_USERNAME", a.owner).strip()
     items = prompts_from(a.prompts, a.count, a.prompt)
     run_id = os.getenv("GITHUB_RUN_ID", str(int(time.time())))
