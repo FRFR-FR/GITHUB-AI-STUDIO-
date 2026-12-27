@@ -1,0 +1,20 @@
+name: AirLLM setup
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/airllm.yml'
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install AirLLM
+        run: python -m pip install airllm
+      - name: Verify installation
+        run: python -c "import airllm; print('AirLLM import successful')"
