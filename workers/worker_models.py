@@ -12,7 +12,7 @@ def install_runtime():
     # Preserve Kaggle's preinstalled CUDA-enabled torch.
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "--upgrade",
         "diffusers>=0.35.0", "transformers>=4.48.0", "accelerate>=1.2.1",
-        "safetensors", "sentencepiece", "ftfy", "imageio-ffmpeg"])
+        "safetensors", "sentencepiece", "ftfy", "imageio", "imageio-ffmpeg"])
 
 def cleanup(torch):
     gc.collect()
