@@ -36,12 +36,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: gh-ai-studio-models-\${{ github.ref }}
+  group: gh-ai-studio-models-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   validate:
-    if: \${{ github.event_name == 'push' }}
+    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +54,7 @@ jobs:
           python tests/validate_models_worker.py
 
   generate:
-    if: \${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -69,8 +69,8 @@ jobs:
           python -m pip install --upgrade kaggle
       - name: Check Kaggle credential
         env:
-          KAGGLE_API_TOKEN: \${{ secrets.KAGGLE_API_TOKEN }}
-          KAGGLE_KEY: \${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
         run: |
           if [ -z "$KAGGLE_API_TOKEN" ] && [ -z "$KAGGLE_KEY" ]; then
             echo "::error::Configure KAGGLE_API_TOKEN or KAGGLE_KEY in repository Actions secrets."
@@ -80,11 +80,11 @@ jobs:
       - name: Submit model job and download outputs
         env:
           KAGGLE_USERNAME: ausreyner
-          KAGGLE_API_TOKEN: \${{ secrets.KAGGLE_API_TOKEN }}
-          KAGGLE_KEY: \${{ secrets.KAGGLE_KEY }}
-          MODEL: \${{ inputs.model }}
-          COUNT: \${{ inputs.count }}
-          PROMPT: \${{ inputs.prompt }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          MODEL: ${{ inputs.model }}
+          COUNT: ${{ inputs.count }}
+          PROMPT: ${{ inputs.prompt }}
         run: |
           python scripts/submit_models.py \
             --model "$MODEL" \
@@ -97,7 +97,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ai-generation-\${{ inputs.model }}-\${{ github.run_id }}
+          name: ai-generation-${{ inputs.model }}-${{ github.run_id }}
           path: outputs/
           if-no-files-found: warn
           retention-days: 7
