@@ -5,9 +5,6 @@ on:
     branches: [main]
     paths:
       - 'assets/requests/**'
-      - 'scripts/**'
-      - 'workers/**'
-      - 'tests/**'
   workflow_dispatch:
     inputs:
       task:
@@ -20,7 +17,7 @@ on:
         description: Motion prompt or text-to-video scene prompt
         type: string
         required: false
-        default: "A polished cinematic 3D office meeting. Preserve the same glossy faceless mannequin characters, clothing colors, positions and bright modern office. Add natural subtle conversation: small head turns, gentle nods, restrained hand gestures, slight weight shifts and breathing. Keep the original layout and reflections, with a slow smooth camera push-in. No scene cuts, no new characters, no morphing or extra limbs."
+        default: "A polished cinematic 3D office meeting. Preserve the same faceless mannequin characters, clothing colors, positions and bright modern office. Add natural subtle conversation: small head turns, gentle nods, restrained hand gestures, slight weight shifts and breathing. Keep the original layout and reflections, with a slow smooth camera push-in. No scene cuts, no new characters, no morphing or extra limbs."
       image_count:
         description: Number of still images (1–10)
         type: number
@@ -36,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: gh-ai-studio-${{ github.ref }}
+  group: gh-ai-studio-\${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -53,19 +50,19 @@ jobs:
           python tests/validate_templates.py
       - name: Verify Kaggle Actions secret is configured
         env:
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_KEY: \${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: \${{ secrets.KAGGLE_API_TOKEN }}
         run: |
-          if [ -n "$KAGGLE_API_TOKEN" ]; then
-            echo "Kaggle API token secret is present."
+          if [ -n "$KAGGLE_API_TOKEN" ] || [ -n "$KAGGLE_KEY" ]; then
+            echo "Kaggle credential secret is present."
           else
-            echo "::error::Kaggle API token secret is missing."
+            echo "::error::Kaggle credential secret is missing. Add KAGGLE_API_TOKEN or KAGGLE_KEY."
             exit 1
           fi
 
   images:
     needs: validate
-    if: ${{ inputs.task == 'images' || inputs.task == 'all' }}
+    if: \${{ inputs.task == 'images' || inputs.task == 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -77,10 +74,10 @@ jobs:
       - name: Submit still-image job
         env:
           KAGGLE_USERNAME: ausreyner
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_KEY: \${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: \${{ secrets.KAGGLE_API_TOKEN }}
         run: |
-          python scripts/submit_kaggle.py --mode image --count "${{ inputs.image_count || 1 }}" \
+          python scripts/submit_kaggle.py --mode image --count "\${{ inputs.image_count || 1 }}" \
             --prompts prompts/images.txt --owner "$KAGGLE_USERNAME" \
             --wait-minutes 330 --output-dir outputs/images
       - uses: actions/upload-artifact@v4
@@ -93,7 +90,7 @@ jobs:
 
   image-to-video:
     needs: validate
-    if: ${{ github.event_name == 'push' || inputs.task == 'image-to-video' || inputs.task == 'all' }}
+    if: \${{ github.event_name == 'push' || inputs.task == 'image-to-video' || inputs.task == 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -114,10 +111,10 @@ jobs:
       - name: Submit image + text video job
         env:
           KAGGLE_USERNAME: ausreyner
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-          VIDEO_COUNT: ${{ inputs.video_count || 1 }}
-          MOTION_PROMPT: ${{ inputs.prompt || 'Natural five-second conversation among the glossy faceless mannequin people in the supplied frame. Preserve their exact clothing colours, character identities, positions, body proportions, office layout, lighting and reflections. The standing figures listen and respond with gentle head turns and small nods; the seated figures make restrained hand gestures while conversing. Add subtle breathing and slight posture shifts. Keep everyone in their original place, maintain a steady wide composition with a very slow smooth camera push-in. No cuts, no new characters, no new objects, no morphing, no extra limbs, no camera shake, no text.' }}
+          KAGGLE_KEY: \${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: \${{ secrets.KAGGLE_API_TOKEN }}
+          VIDEO_COUNT: \${{ inputs.video_count || 1 }}
+          MOTION_PROMPT: \${{ inputs.prompt || 'Natural five-second conversation among the people in the supplied frame. Preserve their exact clothing colours, identities, positions, body proportions, office layout and reflections. The standing figures listen and respond with gentle head turns and small nods; the seated figures make restrained hand gestures while conversing. Add subtle breathing and slight posture shifts. Keep everyone in their original place, maintain a steady wide composition with a very slow smooth camera push-in. No cuts, no new characters, no new objects, no morphing, no extra limbs, no camera shake, no text.' }}
         run: |
           python scripts/submit_kaggle.py --mode video --video-mode image \
             --count "$VIDEO_COUNT" --prompt "$MOTION_PROMPT" \
@@ -133,7 +130,7 @@ jobs:
 
   text-to-video:
     needs: validate
-    if: ${{ inputs.task == 'text-to-video' || inputs.task == 'all' }}
+    if: \${{ inputs.task == 'text-to-video' || inputs.task == 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -145,11 +142,11 @@ jobs:
       - name: Submit text-to-video job
         env:
           KAGGLE_USERNAME: ausreyner
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_KEY: \${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: \${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           python scripts/submit_kaggle.py --mode video --video-mode text \
-            --count "${{ inputs.video_count || 1 }}" --prompt "${{ inputs.prompt || 'A cinematic 3D scene.' }}" \
+            --count "\${{ inputs.video_count || 1 }}" --prompt "\${{ inputs.prompt || 'A cinematic 3D scene.' }}" \
             --prompts prompts/videos.txt --owner "$KAGGLE_USERNAME" \
             --wait-minutes 330 --output-dir outputs/text-to-video
       - uses: actions/upload-artifact@v4
