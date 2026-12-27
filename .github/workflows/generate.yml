@@ -1,10 +1,6 @@
 name: Generate with Kaggle
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'assets/requests/**'
   workflow_dispatch:
     inputs:
       task:
