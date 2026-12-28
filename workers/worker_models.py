@@ -63,7 +63,7 @@ def generation_dimensions():
     return width, height
 
 
-def export_scaled_video(frames, target, fps, source_width, source_height):
+def export_scaled_video(frames, target, fps, source_width, source_height, seconds=None):
     from diffusers.utils import export_to_video
     import imageio_ffmpeg
 
@@ -80,7 +80,7 @@ def export_scaled_video(frames, target, fps, source_width, source_height):
     command = [
         ffmpeg, "-y", "-i", str(raw),
         "-vf", video_filter,
-        "-t", str(DURATION_SECONDS),
+        "-t", str(seconds if seconds is not None else DURATION_SECONDS),
         "-an", "-c:v", "libx264", "-preset", "veryfast",
         "-crf", "20", "-pix_fmt", "yuv420p",
         "-movflags", "+faststart", str(target)
@@ -149,12 +149,63 @@ def image_job(torch):
     return model_id, items, "text-to-image"
 
 
+def generate_segments(torch, pipe, prompt, i, fps, width, height, model):
+    # Short independent shots keep VRAM usage bounded on a free T4.
+    # The final MP4 is a montage, not a single temporally continuous shot.
+    import imageio_ffmpeg
+    import tempfile
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    target = OUT / f"{model}_{i:03d}.mp4"
+    remaining = DURATION_SECONDS
+    total_frames = 0
+    segment = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        parts = []
+        while remaining > 0:
+            seconds = min(5, remaining)
+            segment += 1
+            seed = 27012026 + i + (segment - 1) * 1000
+            kwargs = dict(prompt=prompt, height=height, width=width,
+                          generator=torch.Generator(device="cuda").manual_seed(seed))
+            if model == "wan_2_1_1_3b":
+                kwargs.update(num_frames=seconds * fps + 1,
+                              num_inference_steps=20, guidance_scale=5.0)
+            else:
+                kwargs.update(num_frames=seconds * fps,
+                              num_videos_per_prompt=1, num_inference_steps=30,
+                              guidance_scale=6.0)
+            frames = pipe(**kwargs).frames[0]
+            total_frames += len(frames)
+            part = tmp / f"part_{segment:03d}.mp4"
+            # Trim each shot to its requested duration before concatenation.
+            export_scaled_video(frames, part, fps, width, height, seconds)
+            parts.append(part)
+            del frames
+            cleanup(torch)
+            remaining -= seconds
+        if len(parts) == 1:
+            import shutil
+            shutil.copyfile(parts[0], target)
+        else:
+            listing = tmp / "concat.txt"
+            listing.write_text("".join("file '" + p.name + "'\n" for p in parts))
+            subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0",
+                            "-i", str(listing), "-c", "copy",
+                            "-movflags", "+faststart", str(target)], check=True)
+    record = make_video_record(target, prompt, 27012026 + i, fps, total_frames,
+                               width, height, DURATION_SECONDS)
+    record["segments"] = segment
+    record["segment_seconds_max"] = 5
+    record["continuity"] = "independent shots, concatenated"
+    return record
+
+
 def wan_job(torch):
     from diffusers import AutoencoderKLWan, WanPipeline
     from diffusers.schedulers.scheduling_unipc_multistep import UniPCMultistepScheduler
-
     model_id = "Wan-AI/Wan2.1-T2V-1.3B-Diffusers"
-    source_width, source_height = generation_dimensions()
+    width, height = generation_dimensions()
     vae = AutoencoderKLWan.from_pretrained(
         model_id, subfolder="vae", torch_dtype=torch.float32)
     pipe = WanPipeline.from_pretrained(
@@ -165,33 +216,12 @@ def wan_job(torch):
     for method in ("enable_slicing", "enable_tiling"):
         if hasattr(pipe.vae, method):
             getattr(pipe.vae, method)()
-
-    fps = 16
-    frame_count_requested = DURATION_SECONDS * fps + 1
     items = []
     for i, prompt in enumerate(PROMPTS, 1):
         started = time.time()
-        frames = pipe(
-            prompt=prompt,
-            num_frames=frame_count_requested,
-            height=source_height,
-            width=source_width,
-            num_inference_steps=20,
-            guidance_scale=5.0,
-            generator=generator(torch, i)
-        ).frames[0]
-
-        target = OUT / f"wan_2_1_1_3b_{i:03d}.mp4"
-        frame_count = len(frames)
-        export_scaled_video(
-            frames, target, fps, source_width, source_height)
-        items.append(make_video_record(
-            target, prompt, 27012026 + i, fps, frame_count,
-            source_width, source_height, DURATION_SECONDS))
+        items.append(generate_segments(torch, pipe, prompt, i, 16, width, height,
+                                       "wan_2_1_1_3b"))
         items[-1]["generation_seconds"] = round(time.time() - started, 2)
-        del frames
-        cleanup(torch)
-
     del pipe, vae
     cleanup(torch)
     return model_id, items, "text-to-video"
@@ -199,45 +229,19 @@ def wan_job(torch):
 
 def cog_job(torch):
     from diffusers import CogVideoXPipeline
-
     model_id = "THUDM/CogVideoX-2b"
-    source_width, source_height = generation_dimensions()
-    pipe = CogVideoXPipeline.from_pretrained(
-        model_id, torch_dtype=torch.float16)
+    width, height = generation_dimensions()
+    pipe = CogVideoXPipeline.from_pretrained(model_id, torch_dtype=torch.float16)
     pipe.enable_sequential_cpu_offload()
     for method in ("enable_slicing", "enable_tiling"):
         if hasattr(pipe.vae, method):
             getattr(pipe.vae, method)()
-
-    fps = 8
-    # CogVideoX uses an internal frame count divisible by its temporal VAE
-    # factor; the decoder supplies the additional boundary frame.
-    frame_count_requested = DURATION_SECONDS * fps
     items = []
     for i, prompt in enumerate(PROMPTS, 1):
         started = time.time()
-        frames = pipe(
-            prompt=prompt,
-            num_videos_per_prompt=1,
-            num_inference_steps=30,
-            guidance_scale=6.0,
-            num_frames=frame_count_requested,
-            height=source_height,
-            width=source_width,
-            generator=generator(torch, i)
-        ).frames[0]
-
-        target = OUT / f"cogvideox_2b_{i:03d}.mp4"
-        frame_count = len(frames)
-        export_scaled_video(
-            frames, target, fps, source_width, source_height)
-        items.append(make_video_record(
-            target, prompt, 27012026 + i, fps, frame_count,
-            source_width, source_height, DURATION_SECONDS))
+        items.append(generate_segments(torch, pipe, prompt, i, 8, width, height,
+                                       "cogvideox_2b"))
         items[-1]["generation_seconds"] = round(time.time() - started, 2)
-        del frames
-        cleanup(torch)
-
     del pipe
     cleanup(torch)
     return model_id, items, "text-to-video"
@@ -255,8 +259,8 @@ def main():
         raise ValueError("Orientation must be landscape or portrait.")
     if QUALITY not in ("360p", "480p", "720p"):
         raise ValueError("Quality must be 360p, 480p or 720p.")
-    if not 2 <= DURATION_SECONDS <= 6:
-        raise ValueError("Video duration must be between 2 and 6 seconds.")
+    if not 2 <= DURATION_SECONDS <= 30:
+        raise ValueError("Video duration must be between 2 and 30 seconds.")
 
     if not torch.cuda.is_available():
         raise RuntimeError("Kaggle did not provide a CUDA GPU.")
