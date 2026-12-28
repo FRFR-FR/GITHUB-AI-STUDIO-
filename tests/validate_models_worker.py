@@ -1,3 +1,4 @@
+# Re-trigger the isolated CogVideoX smoke workflow after its YAML repair.
 import json
 from pathlib import Path
 
