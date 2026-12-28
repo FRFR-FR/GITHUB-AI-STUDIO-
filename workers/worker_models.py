@@ -19,6 +19,15 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 def install_runtime():
     # Preserve Kaggle's preinstalled CUDA-enabled torch.
+    # Some Kaggle images include torchao builds compiled for a different
+    # PyTorch ABI. Diffusers auto-detects torchao even when quantization is
+    # unused, and importing CogVideoX can then fail inside torch.sparse.
+    # This pipeline does not use torchao, so remove the optional package.
+    print("Removing unused optional torchao package if present.", flush=True)
+    subprocess.run(
+        [sys.executable, "-m", "pip", "uninstall", "-y", "torchao"],
+        check=False
+    )
     subprocess.check_call([
         sys.executable, "-m", "pip", "install", "-q", "--upgrade",
         "diffusers>=0.35.0,<1.0",
