@@ -168,7 +168,7 @@ def main():
                 kernel_logs = (log_result.stdout or "").strip()
                 if kernel_logs:
                     log_path = output / "kaggle_kernel_logs.txt"
-                    log_path.write_text(kernel_logs + "\\n", encoding="utf-8")
+                    log_path.write_text(kernel_logs + "\n", encoding="utf-8")
                     print(kernel_logs[-30000:], flush=True)
                     print(f"Saved Kaggle traceback to: {log_path}", flush=True)
                 else:
