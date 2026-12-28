@@ -157,9 +157,33 @@ def main():
             time.sleep(75)
 
         if state != "complete":
+            # Kaggle stores the Python traceback separately from the status API.
+            # Preserve it in the Actions log and artifact so failures are actionable.
+            print(f"\n=== Kaggle kernel logs: {kernel_id} ===", flush=True)
+            try:
+                log_result = run(
+                    ["kaggle", "kernels", "logs", kernel_id],
+                    check=False, capture=True
+                )
+                kernel_logs = (log_result.stdout or "").strip()
+                if kernel_logs:
+                    log_path = output / "kaggle_kernel_logs.txt"
+                    log_path.write_text(kernel_logs + "\\n", encoding="utf-8")
+                    print(kernel_logs[-30000:], flush=True)
+                    print(f"Saved Kaggle traceback to: {log_path}", flush=True)
+                else:
+                    print(
+                        "Kaggle returned no saved logs. "
+                        f"logs command exit code: {log_result.returncode}",
+                        flush=True
+                    )
+            except Exception as exc:
+                print(f"Could not retrieve Kaggle logs: {exc}", flush=True)
+
             raise SystemExit(
                 f"Kaggle job {kernel_id}: {state}. "
-                f"Inspect https://www.kaggle.com/code/{kernel_id}"
+                f"Inspect https://www.kaggle.com/code/{kernel_id} "
+                "and the Kaggle log output above."
             )
 
         run(["kaggle", "kernels", "output", kernel_id, "-p", output])
