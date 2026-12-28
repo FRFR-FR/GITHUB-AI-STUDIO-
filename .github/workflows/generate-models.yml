@@ -49,7 +49,7 @@ on:
           - 720p
 
   push:
-    branches: [main]
+    branches: [main, debug-cog-smoke-20261228]
     paths:
       - 'workers/worker_models.py'
       - 'scripts/submit_models.py'
@@ -78,7 +78,7 @@ jobs:
           python tests/validate_models_worker.py
 
   generate:
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/debug-cog-smoke-20261228') }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -106,12 +106,13 @@ jobs:
           KAGGLE_USERNAME: ausreyner
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          MODEL: ${{ inputs.model }}
-          COUNT: ${{ inputs.count }}
-          PROMPT: ${{ inputs.prompt }}
-          DURATION_SECONDS: ${{ inputs.duration_seconds }}
-          ORIENTATION: ${{ inputs.orientation }}
-          RESOLUTION: ${{ inputs.resolution }}
+          MODEL: ${{ inputs.model || 'cogvideox-2b' }}
+          COUNT: ${{ inputs.count || '1' }}
+          PROMPT: ${{ inputs.prompt || 'Smoke test: a warm cinematic documentary shot of a golden retriever walking through a sunlit garden, realistic detail, matte natural surfaces.' }}
+          DURATION_SECONDS: ${{ inputs.duration_seconds || '3' }}
+          ORIENTATION: ${{ inputs.orientation || 'landscape' }}
+          RESOLUTION: ${{ inputs.resolution || '360p' }}
+          WAIT_MINUTES: ${{ github.ref == 'refs/heads/debug-cog-smoke-20261228' && '20' || '320' }}
         run: |
           python scripts/submit_models.py \
             --model "$MODEL" \
@@ -121,13 +122,13 @@ jobs:
             --orientation "$ORIENTATION" \
             --quality "$RESOLUTION" \
             --owner "$KAGGLE_USERNAME" \
-            --wait-minutes 320 \
+            --wait-minutes "$WAIT_MINUTES" \
             --output-dir "outputs/$MODEL"
       - name: Upload generated assets
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ai-generation-${{ inputs.model }}-${{ github.run_id }}
+          name: ai-generation-${{ inputs.model || 'cogvideox-2b' }}-${{ github.run_id }}
           path: outputs/
           if-no-files-found: warn
           retention-days: 7
