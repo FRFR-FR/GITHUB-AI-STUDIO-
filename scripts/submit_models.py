@@ -35,7 +35,7 @@ def main():
     parser.add_argument("--count", type=int, default=1)
     parser.add_argument("--prompt", required=True)
     parser.add_argument("--owner", default=os.getenv("KAGGLE_USERNAME", "ausreyner"))
-    parser.add_argument("--duration-seconds", type=int, choices=range(2, 7), default=3)
+    parser.add_argument("--duration-seconds", type=int, choices=list(range(2, 7)) + [10, 15, 20, 25, 30], default=3)
     parser.add_argument("--orientation", choices=("landscape", "portrait"), default="landscape")
     parser.add_argument("--quality", choices=("360p", "480p", "720p"), default="480p")
     parser.add_argument("--wait-minutes", type=int, default=320)
