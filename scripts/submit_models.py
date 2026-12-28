@@ -104,7 +104,8 @@ def main():
 
         push = run(
             ["kaggle", "kernels", "push", "-p", folder,
-             "--timeout", args.wait_minutes * 60],
+             "--timeout", args.wait_minutes * 60,
+             "--accelerator", "NvidiaTeslaT4"],
             capture=True
         )
         push_text = push.stdout or ""
