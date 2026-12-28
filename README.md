@@ -8,19 +8,18 @@ A GitHub-controlled AI creation pipeline with separate generation engines:
 
 GitHub Actions manages jobs and downloads artifacts. Image and video inference runs in private Kaggle GPU kernels using the Kaggle CLI. No paid inference endpoint or paid GPU is configured. GitHub's standard hosted runner does not itself have a GPU.
 
-## Image and video model setup
+## Image and video generation
 
-See [docs/GENERATION_MODELS.md](docs/GENERATION_MODELS.md) for the model table, setup, licences and limitations.
+See [docs/GENERATION_MODELS.md](docs/GENERATION_MODELS.md) for model details, setup, licences, controls and limitations.
 
-Run one of the four added models from [Actions → Generate with SD and video models](https://github.com/FRFR-FR/GITHUB-AI-STUDIO-/actions/workflows/generate-models.yml). Choose a model, enter a prompt and select 1–3 outputs. The output PNG/MP4 files are attached to the completed GitHub Actions run as an artifact.
+Run one of the four models from [Actions → Generate with SD and video models](https://github.com/FRFR-FR/GITHUB-AI-STUDIO-/actions/workflows/generate-models.yml). Select a model, enter a prompt and choose 1–3 outputs. Video runs also let you choose:
+- **Duration:** 2–6 seconds per clip.
+- **Orientation:** landscape (16:9) or portrait (9:16).
+- **Export size:** 360p, 480p or 720p HD.
 
-The four options are:
-- \`sdxl-turbo\`: SDXL Turbo, 512×512 text-to-image.
-- \`stable-diffusion-1.5\`: Stable Diffusion 1.5, 512×512 text-to-image.
-- \`wan-2.1-1.3b\`: Wan 2.1 1.3B, 832×480 text-to-video.
-- \`cogvideox-2b\`: CogVideoX 2B, 720×480 text-to-video.
+The 720p setting creates a 720p MP4 export by upscaling from the model's 480p-class inference size. It is an output-resolution choice, not native 720p model detail. The SDXL Turbo and Stable Diffusion 1.5 image modes remain square 512×512.
 
-The video workers use memory-saving CPU offload. They are designed for short clips on Kaggle T4-class GPUs; performance, availability and free quota are controlled by Kaggle. Wan and CogVideoX in this configuration are text-to-video only.
+The output PNG/MP4 files and a ZIP archive are attached to the completed GitHub Actions run as an artifact. The workflow now checks that the Kaggle kernel title and URL slug match and fails promptly if Kaggle rejects the status lookup.
 
 ## Kaggle credentials
 
@@ -80,4 +79,4 @@ This is a substantial browser editing prototype, not full feature parity with Da
 
 ## General limits
 
-Kaggle free GPU capacity and account quotas are limited; jobs may queue or fail when no free accelerator is available. A working setup does not guarantee a completed generation. Start with one output per run, then increase counts gradually. Model weights are downloaded in each new Kaggle run, because Kaggle working storage is temporary. Outputs are uploaded as temporary GitHub Actions artifacts rather than committed to this public repository.
+Kaggle free GPU capacity and account quotas are limited; jobs may queue or fail when no free accelerator is available. A working setup does not guarantee a completed generation. Start with one output per run, then increase counts gradually. Model weights are downloaded in each new Kaggle run, because Kaggle working storage is temporary. Outputs are uploaded to temporary GitHub Actions artifacts rather than committed into this public repository.
