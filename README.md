@@ -13,7 +13,7 @@ GitHub Actions manages jobs and downloads artifacts. Image and video inference r
 See [docs/GENERATION_MODELS.md](docs/GENERATION_MODELS.md) for model details, setup, licences, controls and limitations.
 
 Run one of the four models from [Actions → Generate with SD and video models](https://github.com/FRFR-FR/GITHUB-AI-STUDIO-/actions/workflows/generate-models.yml). Select a model, enter a prompt and choose 1–3 outputs. Video runs also let you choose:
-- **Duration:** 2–6 seconds per clip.
+- **Duration:** 2–6, 10, 15, 20, 25 or 30 seconds per clip (longer clips join independent five-second shots).
 - **Orientation:** landscape (16:9) or portrait (9:16).
 - **Export size:** 360p, 480p or 720p HD.
 
