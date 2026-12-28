@@ -108,7 +108,7 @@ jobs:
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
           MODEL: ${{ inputs.model || 'cogvideox-2b' }}
           COUNT: ${{ inputs.count || '1' }}
-          PROMPT: ${{ inputs.prompt || 'Smoke test: a warm cinematic documentary shot of a golden retriever walking through a sunlit garden, realistic detail, matte natural surfaces.' }}
+          PROMPT: "${{ inputs.prompt || 'Smoke test: a warm cinematic documentary shot of a golden retriever walking through a sunlit garden, realistic detail, matte natural surfaces.' }}"
           DURATION_SECONDS: ${{ inputs.duration_seconds || '3' }}
           ORIENTATION: ${{ inputs.orientation || 'landscape' }}
           RESOLUTION: ${{ inputs.resolution || '360p' }}
