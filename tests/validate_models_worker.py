@@ -20,6 +20,7 @@ assert '"landscape", "portrait"' in submit
 assert '"360p", "480p", "720p"' in submit
 assert "duration-seconds" in submit
 assert '["kaggle", "kernels", "logs", kernel_id]' in submit
+assert '"--accelerator", "NvidiaTeslaT4"' in submit
 assert "kaggle_kernel_logs.txt" in submit
 
 for field in ("duration_seconds:", "orientation:", "resolution:"):
