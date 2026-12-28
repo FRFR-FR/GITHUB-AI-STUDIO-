@@ -41,3 +41,4 @@ compile(submit, "submit_models.py", "exec")
 print("All four worker variants compile; workflow controls and Kaggle slug safeguards are present.")
 
 assert "30" in workflow and "generate_segments" in worker
+assert '"torchao"' in worker and '"uninstall"' in worker
