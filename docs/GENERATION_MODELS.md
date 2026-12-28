@@ -19,7 +19,7 @@ Open [Actions → Generate with SD and video models](https://github.com/FRFR-FR/
 
 | Setting | Choices | Meaning |
 |---|---|---|
-| Duration | 2, 3, 4, 5 or 6 seconds | Applied to every clip in that run |
+| Duration | 2–6, 10, 15, 20, 25 or 30 seconds | Applied to every clip in that run |
 | Orientation | Landscape or portrait | 16:9 output or 9:16 output |
 | Output resolution | 360p, 480p or 720p HD | Final MP4 dimensions |
 | Count | 1–3 | Number of clips generated from the prompt |
@@ -59,7 +59,7 @@ The workflow requests Kaggle's \`NvidiaTeslaT4\` machine shape. Free accelerator
 ## Limits
 
 - Wan 2.1 1.3B and CogVideoX-2B are text-to-video in this workflow, not image-to-video.
-- Clip duration is currently selectable from 2 to 6 seconds.
+- Clip duration is selectable up to 30 seconds. Longer clips are generated as independent shots of at most five seconds and joined into one MP4; scene continuity is not guaranteed. Runtime increases with the number of shots.
 - Model weights are downloaded in each new Kaggle run; Kaggle working storage is temporary.
 - Outputs are downloaded to GitHub Actions artifacts, not committed into this public repository.
 - A working workflow cannot guarantee successful generation when GPU quota, hardware, upstream downloads or available memory prevent execution.
@@ -83,3 +83,7 @@ Review the relevant model and code licences before redistribution or commercial 
 - Wan 2.1 T2V 1.3B: https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B-Diffusers
 - CogVideoX: https://huggingface.co/docs/diffusers/api/pipelines/cogvideox
 - Kaggle CLI: https://github.com/Kaggle/kaggle-cli
+
+## 30-second clips
+
+Select 30 seconds in the workflow. The worker generates six independent five-second shots using different seeds and joins them into one MP4. This bounds GPU memory, but is not a single continuous 30-second generation. Each shot uses the same prompt. Free Kaggle quota and the workflow timeout may prevent completion, especially with multiple clips. Start with count 1. Actual GPU execution has not been verified by the compile checks.
