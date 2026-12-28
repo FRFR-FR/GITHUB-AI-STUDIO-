@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       model:
-        description: Select the model to run
+        description: Select the image or video model
         type: choice
         required: true
-        default: sdxl-turbo
+        default: wan-2.1-1.3b
         options:
           - sdxl-turbo
           - stable-diffusion-1.5
@@ -24,6 +24,30 @@ on:
         required: true
         default: "1"
         options: ["1", "2", "3"]
+      duration_seconds:
+        description: Video length in seconds (video models only; 2–6)
+        type: choice
+        required: true
+        default: "3"
+        options: ["2", "3", "4", "5", "6"]
+      orientation:
+        description: Video format (video models only)
+        type: choice
+        required: true
+        default: landscape
+        options:
+          - landscape
+          - portrait
+      resolution:
+        description: Export resolution (video models only)
+        type: choice
+        required: true
+        default: 480p
+        options:
+          - 360p
+          - 480p
+          - 720p
+
   push:
     branches: [main]
     paths:
@@ -85,11 +109,17 @@ jobs:
           MODEL: ${{ inputs.model }}
           COUNT: ${{ inputs.count }}
           PROMPT: ${{ inputs.prompt }}
+          DURATION_SECONDS: ${{ inputs.duration_seconds }}
+          ORIENTATION: ${{ inputs.orientation }}
+          RESOLUTION: ${{ inputs.resolution }}
         run: |
           python scripts/submit_models.py \
             --model "$MODEL" \
             --count "$COUNT" \
             --prompt "$PROMPT" \
+            --duration-seconds "$DURATION_SECONDS" \
+            --orientation "$ORIENTATION" \
+            --quality "$RESOLUTION" \
             --owner "$KAGGLE_USERNAME" \
             --wait-minutes 320 \
             --output-dir "outputs/$MODEL"
